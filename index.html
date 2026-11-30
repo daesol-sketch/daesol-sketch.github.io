@@ -309,6 +309,24 @@
     .home-grid-item .gi-icon { font-size: 28px; }
     .home-grid-item .gi-label { font-size: 12px; font-weight: 600; color: var(--tx-2); line-height: 1.3; }
     @media (max-width: 480px) { .home-grid { grid-template-columns: repeat(2, 1fr); } }
+    /* 서비스다켓 작성 창 — 핸드폰 화면 정리 (11/30) */
+    #docket-modal .dk-box select, #docket-modal .dk-box input[type=text], #docket-modal .dk-box input[type=tel], #docket-modal .dk-box textarea { width: 100%; box-sizing: border-box; min-width: 0; }
+    @media (max-width: 600px) {
+      #docket-modal { background: var(--bg-card) !important; }
+      #docket-modal .dk-box { margin: 0 !important; border: none !important; border-radius: 0 !important; min-height: 100%; padding: 14px 12px 0 !important; box-sizing: border-box; }
+      #docket-modal .dk-box > h2 { margin-bottom: 14px !important; padding-right: 40px; }
+      #docket-modal .dk-box > button:first-of-type { top: 8px !important; right: 8px !important; padding: 6px 10px; }
+      #docket-modal .dk-grid2 { grid-template-columns: 1fr !important; gap: 10px !important; }
+      #docket-modal .dk-box > div[style*="bg-high"] { padding: 12px 10px !important; margin-bottom: 12px !important; }
+      #docket-modal .rdm-datetime-row { gap: 6px !important; }
+      #docket-modal .rdm-date-wrap { flex: 1 1 100% !important; }
+      #docket-modal .time-select-wrapper { flex: 1 1 100% !important; }
+      #docket-modal .time-select-wrapper .csel { flex: 1; }
+      #docket-modal .time-select-wrapper .csel-btn { width: 100%; }
+      #docket-modal select, #docket-modal input[type=text], #docket-modal input[type=tel], #docket-modal textarea { font-size: 16px !important; }   /* 아이폰 입력 시 화면 확대 방지 */
+      #docket-modal #dk-actions { position: sticky; bottom: 0; background: var(--bg-card); margin: 0 -12px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--br); z-index: 5; }
+      #docket-modal #dk-actions button { font-size: 14px !important; padding: 12px 6px !important; }
+    }
 
     /* ── 내 정보 수정 모달 ── */
     #mypage-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: none; align-items: center; justify-content: center; }
@@ -1253,7 +1271,7 @@
 
   <!-- 서비스다켓 모달 -->
   <div id="docket-modal" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.7);overflow-y:auto">
-    <div style="max-width:720px;margin:60px auto;background:var(--bg-card);border-radius:16px;border:1px solid var(--br);padding:28px 24px;position:relative">
+    <div class="dk-box" style="max-width:720px;margin:60px auto;background:var(--bg-card);border-radius:16px;border:1px solid var(--br);padding:28px 24px;position:relative">
       <button onclick="closeDocketModal()" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:22px;cursor:pointer;color:var(--tx-3)">✕</button>
       <h2 style="font-size:18px;font-weight:800;margin-bottom:24px;color:var(--tx)" id="docket-modal-title">서비스다켓 작성</h2>
 
@@ -1264,12 +1282,15 @@
       </div>
 
       <!-- 기본 정보 -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px">
+      <div class="dk-grid2" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:16px">
         <div class="form-group">
           <label>현장명</label>
-          <select id="dk-site" onchange="onDocketSiteChange()" style="padding:10px 14px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)">
-            <option value="">현장 선택</option>
-          </select>
+          <div class="autocomplete-wrapper">
+            <input type="text" id="dk-site" placeholder="현장명·승강기번호 검색" autocomplete="off" style="padding:10px 14px;padding-right:36px;width:100%;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)"
+              oninput="dkSiteInput(this)" onkeydown="dkSiteKeydown(event)" onblur="setTimeout(dkSiteClose,200)" />
+            <button type="button" class="ac-toggle-btn" onmousedown="event.preventDefault();dkSiteToggleAll()" title="전체 목록">▼</button>
+            <div class="ac-dropdown" id="dk-site-dd" style="display:none"></div>
+          </div>
         </div>
         <div class="form-group">
           <label>승강기 호기</label>
@@ -1393,10 +1414,18 @@
         </div>
       </div>
 
-      <!-- 부품 정보 -->
-      <div style="background:var(--bg-high);border-radius:10px;padding:14px;margin-bottom:16px">
+      <!-- 부품 교체 (안 함이면 접힘 — 11/30) -->
+      <div id="dk-parts-card" style="background:var(--bg-high);border-radius:10px;padding:14px;margin-bottom:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <span style="font-size:13px;font-weight:700;color:var(--tx-3)">🔩 부품 교체</span>
+          <div style="display:flex;border:1.5px solid var(--br-mid);border-radius:8px;overflow:hidden">
+            <button type="button" id="dk-pc-no" onclick="setDocketPartsChange(false, true)" style="padding:6px 16px;border:none;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer">안 함</button>
+            <button type="button" id="dk-pc-yes" onclick="setDocketPartsChange(true, true)" style="padding:6px 16px;border:none;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer">함</button>
+          </div>
+        </div>
+        <div id="dk-parts-body" style="display:none;margin-top:12px">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-          <span style="font-size:13px;font-weight:700;color:var(--tx-3)">🔩 사용 부품</span>
+          <span style="font-size:12px;font-weight:600;color:var(--tx-3)">사용 부품</span>
           <div style="display:flex;align-items:center;gap:12px">
             <div style="display:flex;border:1.5px solid var(--br-mid);border-radius:8px;overflow:hidden;font-size:13px;font-weight:700">
               <button id="dk-btn-free" onclick="setDocketPartsFree(true)" style="padding:5px 14px;border:none;background:#276749;color:#fff;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer">무상</button>
@@ -1410,12 +1439,9 @@
           <!-- 부품 행들이 여기 동적으로 추가됨 -->
         </div>
         <div id="dk-parts-empty" style="text-align:center;color:var(--tx-4);font-size:13px;padding:12px">사용 부품 없음</div>
-      </div>
 
-      <!-- 부품교체 승인 정보 -->
-      <div style="background:var(--bg-high);border-radius:10px;padding:14px;margin-bottom:16px">
-        <div style="font-size:13px;font-weight:700;color:var(--tx-3);margin-bottom:10px">✍️ 부품교체 승인</div>
-        <div>
+        <div style="border-top:1px dashed var(--br-mid);margin-top:12px;padding-top:12px">
+          <div style="font-size:12px;font-weight:600;color:var(--tx-3);margin-bottom:8px">✍️ 부품교체 승인</div>
           <label style="font-size:12px;font-weight:600;color:var(--tx-3);display:block;margin-bottom:5px">승인일</label>
           <div style="position:relative;display:flex">
             <input type="text" id="dk-approval-date" placeholder="2026-05-19" maxlength="10" oninput="autoFormatDate(this)" style="padding:8px 10px;border:1.5px solid var(--br-mid);border-radius:8px 0 0 8px;font-size:13px;font-family:inherit;width:140px;color:var(--tx);background:var(--bg-card)" />
@@ -1423,6 +1449,7 @@
               <input type="date" id="dk-approval-date-picker" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%" oninput="document.getElementById('dk-approval-date').value=this.value" />
             </div>
           </div>
+        </div>
         </div>
       </div>
 
@@ -1433,9 +1460,7 @@
           <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--tx)">
             <input type="checkbox" id="dk-work-maint" style="width:16px;height:16px;cursor:pointer"> 보수작업내용
           </label>
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--tx)">
-            <input type="checkbox" id="dk-work-parts" style="width:16px;height:16px;cursor:pointer"> 부품교체
-          </label>
+          <input type="checkbox" id="dk-work-parts" style="display:none"><!-- 부품교체: 위 [🔩 부품 교체 안 함/함] 버튼이 정함 -->
         </div>
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
           <span style="font-size:12px;font-weight:600;color:var(--tx-3)">세부작업내용</span>
@@ -1456,7 +1481,7 @@
       <!-- 고객 정보 -->
       <div style="background:var(--bg-high);border-radius:10px;padding:14px;margin-bottom:16px">
         <div style="font-size:13px;font-weight:700;color:var(--tx-3);margin-bottom:10px">👤 고객 정보</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="dk-grid2" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px">
           <div>
             <label style="font-size:12px;font-weight:600;color:var(--tx-3);display:block;margin-bottom:5px">고객 이름</label>
             <input id="dk-customer-name" type="text" placeholder="고객 이름" style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)" />
@@ -1478,7 +1503,7 @@
       </div>
 
       <!-- 저장/PDF 버튼 -->
-      <div style="display:flex;gap:10px">
+      <div id="dk-actions" style="display:flex;gap:10px">
         <button id="dk-save-btn" onclick="saveDocket()" style="flex:1;padding:13px;background:var(--btn-bg);color:var(--btn-tx);border:none;border-radius:8px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer">💾 저장</button>
         <button id="dk-pdf-btn" onclick="saveDocket(true)" style="flex:1;padding:13px;background:#2b6cb0;color:white;border:none;border-radius:8px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer">📄 저장 + PDF</button>
       </div>
@@ -3496,7 +3521,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.30-1';
+  const APP_VERSION = '2026.11.30-3';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -9961,10 +9986,11 @@
     const { data: staff } = await db.from('accounts').select('username, position').in('role', ['직원', '관리자', '마스터']).order('username');
     _docketStaffList = staff || [];
 
-    // 현장 드롭다운: 이미 로드된 SITES 배열 사용
+    // 현장: 검색 입력칸 (고장 접수와 같은 방식 — 현장명·검색 키워드·승강기번호)
     if (!SITES.length) await loadSiteNames();
     const siteEl = document.getElementById('dk-site');
-    siteEl.innerHTML = '<option value="">현장 선택</option>' + SITES.map(s => `<option value="${escHtml(s.name)}">${escHtml(s.name)}</option>`).join('');
+    siteEl.value = ''; siteEl.style.borderColor = ''; dkSiteClose();
+    _dkOrigSite = '';
 
     const inspEl = document.getElementById('dk-inspector');
     inspEl.innerHTML = '<option value="">선택</option>' + _docketStaffList.map(s => {
@@ -9990,12 +10016,12 @@
       document.getElementById('dk-trapped').checked = false;
       document.getElementById('dk-normal-on-arrival').checked = false;
       document.getElementById('dk-work-maint').checked = false;
-      document.getElementById('dk-work-parts').checked = false;
       docketWorkDetails = [];
       renderDocketWorkDetails();
       setDocketPartsFree(true);
       document.getElementById('dk-parts-rows').innerHTML = '';
       document.getElementById('dk-parts-empty').style.display = '';
+      setDocketPartsChange(false, false);
       clearDocketSignature();
       // 신고건 드롭다운 채우기
       await loadRecentReportsForDocket();
@@ -10011,15 +10037,14 @@
       if (!d) { alert('불러오기 실패'); closeDocketModal(); return; }
       setDocketType(d.type || 'TKE');
       siteEl.value = d.site_name || '';
-      await onDocketSiteChange(d.elevator);
-      document.getElementById('dk-elevator').value = d.elevator || '';
+      _dkOrigSite = d.site_name || '';
+      await onDocketSiteChange(d.elevator);   // 호기 선택은 여기서 맞춰 줌
       document.getElementById('dk-fault-area').value = d.fault_area || '';
       document.getElementById('dk-fault-cause').value = d.fault_cause || '';
       document.getElementById('dk-repair').value = d.repair_content || '';
       document.getElementById('dk-trapped').checked = !!d.passenger_trapped;
       document.getElementById('dk-normal-on-arrival').checked = !!d.normal_on_arrival;
       document.getElementById('dk-work-maint').checked = !!d.work_type_maint;
-      document.getElementById('dk-work-parts').checked = !!d.work_type_parts;
       document.getElementById('dk-approval-date').value = d.approval_date || '';
       docketWorkDetails = Array.isArray(d.work_details) ? d.work_details.slice() : [];
       renderDocketWorkDetails();
@@ -10037,6 +10062,7 @@
       document.getElementById('dk-parts-rows').innerHTML = '';
       parts.forEach(p => addDocketPart(p));
       document.getElementById('dk-parts-empty').style.display = parts.length ? 'none' : '';
+      setDocketPartsChange(!!d.work_type_parts || parts.length > 0, false);
       // 서명 복원
       if (d.customer_signature) {
         const canvas = document.getElementById('dk-sig-canvas');
@@ -10062,6 +10088,29 @@
     if (hourEl) { hourEl.value = hh; refreshCselBtn(`${prefix}-hour`); }
     if (minEl)  { minEl.value  = mm; refreshCselBtn(`${prefix}-min`);  }
     if (timeEl) timeEl.value = `${hh}:${mm}`;
+  }
+
+  // 🔩 부품 교체 안 함/함 (11/30) — 안 함이면 부품·무상유상·승인일 접고 저장 안 함
+  function setDocketPartsChange(on, ask) {
+    const rows = document.getElementById('dk-parts-rows');
+    if (!on && ask) {
+      const n = getDocketParts().length;
+      const hasDate = !!document.getElementById('dk-approval-date').value;
+      const what = [n ? '부품 ' + n + '개' : '', hasDate ? '승인일' : ''].filter(Boolean).join('·');
+      if (what && !confirm('입력한 ' + what + '을(를) 지울까요?')) return;
+    }
+    if (!on) {
+      rows.innerHTML = '';
+      document.getElementById('dk-parts-empty').style.display = '';
+      document.getElementById('dk-approval-date').value = '';
+      document.getElementById('dk-approval-date-picker').value = '';
+    }
+    document.getElementById('dk-work-parts').checked = on;
+    document.getElementById('dk-parts-body').style.display = on ? '' : 'none';
+    const yes = document.getElementById('dk-pc-yes'), no = document.getElementById('dk-pc-no');
+    yes.style.background = on ? '#2b6cb0' : 'var(--bg-card)'; yes.style.color = on ? '#fff' : 'var(--tx-3)';
+    no.style.background  = on ? 'var(--bg-card)' : '#4a5568'; no.style.color  = on ? 'var(--tx-3)' : '#fff';
+    if (on && ask && !rows.children.length) addDocketPart();   // 처음 켜면 빈 줄 하나
   }
 
   function setDocketPartsFree(isFree) {
@@ -10093,14 +10142,66 @@
     const { data: r } = await db.from('reports').select('building, elevator, created_at, arrival_at, completion_at, rescue_at, completion_handler').eq('id', reportId).single();
     if (!r) return;
     document.getElementById('dk-site').value = r.building || '';
-    await onDocketSiteChange(r.elevator);
-    document.getElementById('dk-elevator').value = r.elevator || '';
+    await onDocketSiteChange(r.elevator);   // 호기 선택은 여기서 맞춰 줌
     if (r.created_at) setDocketDateTime('dk-occ',  r.created_at);
     if (r.created_at) setDocketDateTime('dk-recv', r.created_at);
     if (r.arrival_at)    setDocketDateTime('dk-arr',  r.arrival_at);
     if (r.rescue_at)     setDocketDateTime('dk-resc', r.rescue_at);
     if (r.completion_at) setDocketDateTime('dk-comp', r.completion_at);
     if (r.completion_handler) document.getElementById('dk-inspector').value = r.completion_handler;
+  }
+
+  /* 다켓 현장 검색 (11/30) */
+  let _dkSiteMatches = [], _dkOrigSite = '';
+  function dkSiteRender(list, q, label) {
+    const dd = document.getElementById('dk-site-dd');
+    _dkSiteMatches = list;
+    if (!list.length) { dd.style.display = 'none'; return; }
+    dd.innerHTML = list.map((s, i) => acItemHTML(s, i, q).replace(`onmousedown="acPick(${i})"`, `onmousedown="dkSitePick(${i})"`)).join('') + `<div class="ac-count">${label} ${list.length}건</div>`;
+    dd.style.display = 'block';
+  }
+  async function dkSiteInput(inp) {
+    if (!SITES.length) await loadSiteNames();
+    const q = inp.value.trim().toLowerCase();
+    // 목록에서 고르기 전엔 호기 목록 비움
+    document.getElementById('dk-elevator').innerHTML = '<option value="">호기 선택</option>';
+    if (!q) { dkSiteClose(); inp.style.borderColor = ''; return; }
+    const list = SITES.map(s => {
+      if (siteNameMatch(s, q) || (s.address && s.address.toLowerCase().includes(q))) return s;
+      const hitElev = siteElevMatch(s, q);
+      return hitElev ? { ...s, hitElev } : null;
+    }).filter(Boolean);
+    inp.style.borderColor = list.length ? '' : '#e53e3e';
+    dkSiteRender(list, q, '총');
+  }
+  async function dkSiteToggleAll() {
+    if (!SITES.length) await loadSiteNames();
+    const dd = document.getElementById('dk-site-dd');
+    if (dd.style.display !== 'none') { dd.style.display = 'none'; return; }
+    dkSiteRender([...SITES], '', '전체');
+    document.getElementById('dk-site').focus();
+  }
+  async function dkSitePick(i) {
+    const item = _dkSiteMatches[i];
+    if (!item) return;
+    const inp = document.getElementById('dk-site');
+    inp.value = item.name; inp.style.borderColor = '';
+    dkSiteClose();
+    await onDocketSiteChange();
+    if (item.hitElev?.unit) {   // 승강기번호로 찾았으면 그 호기 선택
+      const sel = document.getElementById('dk-elevator');
+      if ([...sel.options].some(o => o.value === item.hitElev.unit)) sel.value = item.hitElev.unit;
+    }
+  }
+  function dkSiteClose() { const dd = document.getElementById('dk-site-dd'); if (dd) dd.style.display = 'none'; _dkSiteMatches = []; }
+  function dkSiteKeydown(e) {
+    const dd = document.getElementById('dk-site-dd');
+    if (dd.style.display === 'none') return;
+    const items = dd.querySelectorAll('.ac-item'), cur = dd.querySelector('.ac-item.active');
+    if (e.key === 'Escape') dkSiteClose();
+    else if (e.key === 'ArrowDown') { e.preventDefault(); if (!cur) items[0]?.classList.add('active'); else { cur.classList.remove('active'); (cur.nextElementSibling?.classList.contains('ac-item') ? cur.nextElementSibling : items[0]).classList.add('active'); } }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); if (!cur) items[items.length-1]?.classList.add('active'); else { cur.classList.remove('active'); (cur.previousElementSibling?.classList.contains('ac-item') ? cur.previousElementSibling : items[items.length-1]).classList.add('active'); } }
+    else if (e.key === 'Enter' && cur) { e.preventDefault(); dkSitePick(parseInt(cur.dataset.i)); }
   }
 
   async function onDocketSiteChange(presetElevator) {
@@ -10114,10 +10215,16 @@
     (elevs || []).forEach(e => {
       if (e.unit_name) {
         const place = e.installation_place ? ' - ' + e.installation_place : '';
-        elevEl.innerHTML += `<option value="${e.unit_name}">${e.unit_name}${place}</option>`;
+        elevEl.innerHTML += `<option value="${escHtml(e.unit_name)}" data-full="${escHtml(e.unit_name + place)}">${escHtml(e.unit_name + place)}</option>`;
       }
     });
-    if (presetElevator) elevEl.value = presetElevator;
+    // 고장 접수 호기는 "호기명 - 설치장소" 형태로 저장돼 있어서 둘 다로 맞춰 봄 (11/30)
+    if (presetElevator) {
+      const p = String(presetElevator).trim();
+      const opt = [...elevEl.options].find(o => o.value && (o.value === p || o.dataset.full === p))
+               || [...elevEl.options].find(o => o.value && p.startsWith(o.value + ' - '));
+      if (opt) elevEl.value = opt.value;
+    }
   }
 
   function setDocketType(type) {
@@ -10239,8 +10346,9 @@
   }
 
   async function saveDocket(withPDF = false) {
-    const site = document.getElementById('dk-site').value;
+    const site = document.getElementById('dk-site').value.trim();
     if (!site) { alert('현장을 선택해주세요.'); return; }
+    if (site !== _dkOrigSite && !SITES.some(s => s.name === site)) { alert('현장명을 검색해서 목록에서 선택해주세요.'); document.getElementById('dk-site').focus(); return; }
 
     const canvas = document.getElementById('dk-sig-canvas');
     const sigData = isCanvasBlank() ? null : canvas.toDataURL('image/png');
@@ -10261,8 +10369,8 @@
       repair_content: document.getElementById('dk-repair').value || null,
       passenger_trapped: document.getElementById('dk-trapped').checked,
       normal_on_arrival: document.getElementById('dk-normal-on-arrival').checked,
-      parts: getDocketParts(),
-      parts_free: document.getElementById('dk-parts-free').value === 'true',
+      parts: document.getElementById('dk-work-parts').checked ? getDocketParts() : [],
+      parts_free: document.getElementById('dk-work-parts').checked ? document.getElementById('dk-parts-free').value === 'true' : null,   // 부품 교체 안 함이면 무상·유상 둘 다 빈칸
       inspector: document.getElementById('dk-inspector').value || null,
       customer_name: document.getElementById('dk-customer-name').value || null,
       customer_phone: document.getElementById('dk-customer-phone').value || null,
@@ -10272,7 +10380,7 @@
       arrived_at: toISO('dk-arr'),
       rescued_at: toISO('dk-resc'),
       completed_at: toISO('dk-comp'),
-      approval_date: document.getElementById('dk-approval-date').value || null,
+      approval_date: document.getElementById('dk-work-parts').checked ? (document.getElementById('dk-approval-date').value || null) : null,
       work_type_maint: document.getElementById('dk-work-maint').checked,
       work_type_parts: document.getElementById('dk-work-parts').checked,
       work_details: docketWorkDetails.filter(w => (w.detail||'').trim() || w.count || (w.unit||'').trim()),
@@ -10372,8 +10480,8 @@
       + field(181, 362,  30, 22, fmtMin(d.completed_at),  'justify-content:center')
       + field(598, 382,  28, 22, chk(d.normal_after_work===true),  'justify-content:center;font-size:16px;font-weight:900')
       + field(648, 382,  28, 22, chk(d.normal_after_work===false), 'justify-content:center;font-size:16px;font-weight:900')
-      + field(57,  390,  28, 20, chk(d.parts_free===false), 'justify-content:center;font-size:16px;font-weight:900')
-      + field(118,  390,  28, 20, chk(d.parts_free===true),  'justify-content:center;font-size:16px;font-weight:900')
+      + field(57,  390,  28, 20, chk(d.work_type_parts===true && d.parts_free===false), 'justify-content:center;font-size:16px;font-weight:900')
+      + field(118,  390,  28, 20, chk(d.work_type_parts===true && d.parts_free===true),  'justify-content:center;font-size:16px;font-weight:900')
       + partsHtml
       + field(110, 545, 170, 25, (totalSupply ? totalSupply.toLocaleString()+'원' : ''), 'justify-content:flex-end;padding-right:3px')
       + field(329, 545, 170, 25, (totalVat ? totalVat.toLocaleString()+'원' : ''), 'justify-content:flex-end;padding-right:3px')
@@ -10454,8 +10562,8 @@
       + field(155, 311, 420, 25, esc(d.repair_content), 'align-items:flex-start;padding-top:3px;white-space:pre-wrap;font-size:15px')
       + field(684, 311,  25, 25, fmtHour(d.completed_at), 'justify-content:center')
       + field(706, 311,  25, 25, fmtMin(d.completed_at),  'justify-content:center')
-      + field(225, 347,  28, 22, chk(d.parts_free===false), 'justify-content:center;font-size:16px;font-weight:900')
-      + field(293, 347,  28, 22, chk(d.parts_free===true),  'justify-content:center;font-size:16px;font-weight:900')
+      + field(225, 347,  28, 22, chk(d.work_type_parts===true && d.parts_free===false), 'justify-content:center;font-size:16px;font-weight:900')
+      + field(293, 347,  28, 22, chk(d.work_type_parts===true && d.parts_free===true),  'justify-content:center;font-size:16px;font-weight:900')
       + partsHtml
       + field(526, 647, 222, 31, (totalSupply ? totalSupply.toLocaleString() + '원' : ''), 'justify-content:flex-end;padding-right:3px')
       + field(526, 678, 222, 31, (totalVat ? totalVat.toLocaleString() + '원' : ''), 'justify-content:flex-end;padding-right:3px')
