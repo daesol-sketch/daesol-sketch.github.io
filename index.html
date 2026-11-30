@@ -1301,7 +1301,7 @@
         <input id="acc-filter-site" type="text" placeholder="현장명 검색" oninput="clearTimeout(window._accFt);window._accFt=setTimeout(loadAccidentList,300)" style="padding:8px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;color:var(--tx);background:var(--bg-card);flex:1;min-width:140px" />
       </div>
       <div id="acc-scope-hint" style="font-size:12px;color:var(--tx-4);margin-bottom:10px"></div>
-      <div id="acc-list" style="display:grid;gap:10px"></div>
+      <div id="acc-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:10px"></div>
     </div>
   </div>
 
@@ -1331,6 +1331,14 @@
       <button onclick="closeAccidentModal()" style="position:absolute;top:14px;right:14px;background:none;border:none;font-size:22px;cursor:pointer;color:var(--tx-3)">✕</button>
       <h2 style="font-size:18px;font-weight:800;margin:0 0 16px;color:var(--tx)" id="acc-modal-title">📑 사고보고서 작성</h2>
       <div id="acc-linked" style="display:none;font-size:12px;color:#2b6cb0;background:rgba(43,108,176,.1);border-radius:8px;padding:8px 10px;margin-bottom:12px"></div>
+      <div style="margin-bottom:12px"><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">🔗 고장 연결 (선택) <span style="font-weight:400;color:var(--tx-4)">— 최근 30일, 고르면 아래가 자동으로 채워져요</span></label>
+        <div style="position:relative">
+          <button type="button" id="acc-rep-btn" onclick="accRepToggle(event)" style="width:100%;min-width:0;box-sizing:border-box;text-align:left;display:flex;align-items:center;gap:8px;padding:10px 14px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);cursor:pointer">
+            <span id="acc-rep-label" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tx-3)">연결 안함</span><span style="color:var(--tx-4);font-size:12px">▼</span>
+          </button>
+          <div id="acc-rep-dd" class="dk-rep-dd" style="display:none"></div>
+        </div>
+      </div>
       <div class="acc-grid2" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px">
         <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">사고 유형</label>
           <select id="ac-type" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)"><option>갇힘</option><option>부상</option><option>파손</option><option>민원</option><option>기타</option></select></div>
@@ -1360,8 +1368,8 @@
           <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">6) 왜 (무엇 때문에)</label><textarea id="ac-why" rows="2" placeholder="예: 마그네틱테이프 청소, 카도어 점검 (에러코드 …)" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);resize:vertical"></textarea></div>
         </div>
       </div>
-      <div style="margin-bottom:12px"><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">🛠 조치사항 <span style="font-weight:400;color:var(--tx-4)">— 줄 앞에 "- "를 쓰면 줄이 넘어가도 글자 자리가 맞춰져요</span></label>
-        <textarea id="ac-action" rows="7" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);resize:vertical;line-height:1.6"></textarea></div>
+      <div style="margin-bottom:12px"><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">🛠 조치사항 <span style="font-weight:400;color:var(--tx-4)">— "- "가 자동으로 붙어요. 엔터를 누르면 다음 줄에도 붙어요</span></label>
+        <textarea id="ac-action" rows="7" onfocus="accActionFocus(this)" onblur="accActionBlur(this)" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);resize:vertical;line-height:1.6"></textarea></div>
       <div style="background:var(--bg-high);border-radius:10px;padding:12px;margin-bottom:12px">
         <div style="font-size:13px;font-weight:700;color:var(--tx-3);margin-bottom:8px">👷 보수관리 책임자 <span style="font-weight:400;font-size:12px;color:var(--tx-4)">(현장을 고르면 점검자로 채워져요)</span></div>
         <div id="ac-mgrs" style="display:grid;gap:6px"></div>
@@ -2644,6 +2652,7 @@
         </div>
       </div>
       <div id=rdm-docket-section></div>
+      <div id=rdm-accident-section></div>
       <div id=rdm-share-section></div>
       <div id=rdm-kakao-section></div>
     </div>
@@ -3049,7 +3058,7 @@
       <h3 style="margin:0;font-size:17px;font-weight:800;color:var(--tx)">🔔 확인할 알림</h3>
       <button onclick="closeBell()" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--tx-3)">✕</button>
     </div>
-    <div style="font-size:12px;color:var(--tx-3);margin-bottom:10px">누르면 해당 화면으로 이동합니다. 확인한 알림은 아래 '지난 알림'에 30일 동안 남아요.</div>
+    <div style="font-size:12px;color:var(--tx-3);margin-bottom:10px">누르면 해당 화면으로 이동합니다. 확인한 알림은 아래 '지난 알림'에 30일 동안 남아요. (📑·🚨는 작성·완료해야 내려가요)</div>
     <div id="bell-list" style="overflow-y:auto;flex:1"></div>
   </div>
 </div>
@@ -3650,7 +3659,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.30-31';
+  const APP_VERSION = '2026.11.30-34';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -4390,6 +4399,7 @@
 
     shareReport = r;
     renderReportDocket(r);
+    renderReportAccident(r);
     renderReportShares(r);
     renderReportKakao(r);
     openModal('report-detail-modal');
@@ -4681,6 +4691,16 @@
      표 accident_reports (RLS: 직원은 자기 것만, 관리자·마스터 전체). 결재는 출력해서 종이로.
      양식은 buildAccidentReportHTML(원본 한글 양식을 표로 다시 그림, 책임자 3줄) */
   let _accEditId = null, _accReportId = null, _accAutoWhere = '';
+  // 고장 id 중 사고보고서가 이미 있는 것 (서버 함수 acc_reports_exist — 작성자·내용은 안 알려줌)
+  async function accExistSet(ids) {
+    const out = new Set();
+    const list = [...new Set((ids || []).map(String))];
+    for (let i = 0; i < list.length; i += 200) {
+      const { data } = await db.rpc('acc_reports_exist', { p_ids: list.slice(i, i + 200) });
+      (data || []).forEach(x => out.add(String(typeof x === 'object' ? Object.values(x)[0] : x)));
+    }
+    return out;
+  }
   const ACC_TYPE_COLOR = { '갇힘': '#e53e3e', '부상': '#dd6b20', '파손': '#805ad5', '민원': '#3182ce', '기타': '#718096' };
   async function loadAccidentList() {
     const el = document.getElementById('acc-list');
@@ -4699,13 +4719,16 @@
     el.innerHTML = data.map(a => {
       const c = ACC_TYPE_COLOR[a.accident_type] || '#718096';
       const when = a.occurred_at ? new Date(a.occurred_at).toLocaleString('ko-KR', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '일시 미입력';
-      return `<div onclick="openAccidentModal('${a.id}')" style="background:var(--bg-card);border:1px solid var(--br);border-left:4px solid ${c};border-radius:12px;padding:13px 14px;cursor:pointer;display:flex;align-items:center;gap:12px">
+      const canEdit = isAdmin || a.author_username === currentUser.username;
+      const bs = 'padding:6px 11px;color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap';
+      return `<div onclick="previewAccident('${a.id}')" style="background:var(--bg-card);border:1px solid var(--br);border-left:4px solid ${c};border-radius:12px;padding:13px 14px;cursor:pointer;display:flex;align-items:center;gap:10px">
         <span style="padding:3px 9px;border-radius:7px;font-size:11px;font-weight:800;background:${c};color:#fff;white-space:nowrap">${escHtml(a.accident_type || '기타')}</span>
         <div style="flex:1;min-width:0">
           <div style="font-size:15px;font-weight:700;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(a.site_name || '현장 미입력')}${a.elevator ? ' · ' + escHtml(a.elevator) : ''}</div>
           <div style="font-size:12px;color:var(--tx-3);margin-top:3px">${when} · 작성: ${escHtml(a.author_name || a.author_username || '-')}${a.report_id ? ' · 🔗 고장 연결' : ''}</div>
         </div>
-        <button onclick="event.stopPropagation();printAccident('${a.id}')" style="padding:6px 11px;background:#2b6cb0;color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap">PDF</button>
+        ${canEdit ? `<button onclick="event.stopPropagation();openAccidentModal('${a.id}')" style="${bs};background:#4a5568">편집</button>
+        <button onclick="event.stopPropagation();deleteAccidentById('${a.id}')" style="${bs};background:#e53e3e">삭제</button>` : ''}
       </div>`;
     }).join('');
   }
@@ -4779,6 +4802,7 @@
     ['ac-who','ac-what','ac-how','ac-why','ac-action'].forEach(i => { $(i).dataset.ph = $(i).dataset.ph || $(i).placeholder; $(i).placeholder = $(i).dataset.ph; });
     $('ac-elev').innerHTML = '<option value="">호기 선택</option>';
     $('acc-linked').style.display = 'none';
+    const dd0 = $('acc-rep-dd'); if (dd0) dd0.style.display = 'none';
     $('ac-del-btn').style.display = 'none';
     const today = new Date().toLocaleDateString('sv');
     if (!id) {
@@ -4811,9 +4835,90 @@
       const canDel = currentRole === '관리자' || currentRole === '마스터' || a.author_username === currentUser.username;
       $('ac-del-btn').style.display = canDel ? '' : 'none';
     }
+    await accLoadReports();
     $('acc-modal').style.display = 'block';
     document.body.style.overflow = 'hidden';
     $('acc-modal').scrollTop = 0;
+  }
+  // 🔗 고장 연결 목록 (최근 30일, 갇힘정지 위로) — 11/30
+  let _accRepList = [];
+  async function accLoadReports() {
+    const since = new Date(Date.now() - 30 * 86400000).toISOString();
+    const { data } = await db.from('reports').select('id, building, elevator, type, parts_replaced, created_at, status').gte('created_at', since).order('created_at', { ascending: false }).limit(500);
+    let list = data || [];
+    if (_accReportId && !list.some(r => String(r.id) === String(_accReportId))) {
+      const { data: old } = await db.from('reports').select('id, building, elevator, type, parts_replaced, created_at, status').eq('id', _accReportId).maybeSingle();
+      if (old) list.unshift(old);
+    }
+    // 이미 사고보고서가 있는 고장 표시 (내가 볼 수 있는 것만 — 직원은 본인 것)
+    const done = await accExistSet(list.map(r => r.id));
+    list.forEach(r => { r._hasAcc = done.has(String(r.id)); });
+    list.sort((a, b) => ((b.type === '갇힘정지') - (a.type === '갇힘정지')) || String(b.created_at).localeCompare(String(a.created_at)));
+    _accRepList = list;
+    accRepLabel();
+  }
+  function accRepLabel() {
+    const lbl = document.getElementById('acc-rep-label');
+    const r = _accRepList.find(x => String(x.id) === String(_accReportId));
+    if (!r) { lbl.textContent = '연결 안함'; lbl.style.color = 'var(--tx-3)'; return; }
+    const it = dkReportItemHtml(r);
+    lbl.innerHTML = `${it.trap ? '🆘 ' : ''}${it.when} · ${it.name}`;
+    lbl.style.color = it.trap ? '#e53e3e' : 'var(--tx)';
+  }
+  function accRepToggle(e) {
+    e?.stopPropagation();
+    const dd = document.getElementById('acc-rep-dd');
+    if (dd.style.display !== 'none') { dd.style.display = 'none'; return; }
+    const cur = _accReportId || '';
+    dd.innerHTML = `<div class="dk-rep-item${cur ? '' : ' sel'}" onclick="accRepPick('')"><div class="r2" style="color:var(--tx-3)">연결 안함</div></div>` +
+      (_accRepList.length ? _accRepList.map(r => {
+        const it = dkReportItemHtml(r);
+        const tags = it.tags + (r.status !== '완료' ? `<span class="dk-rep-tag" style="background:rgba(221,107,32,.15);color:#dd6b20">${escHtml(r.status || '')}</span>` : '') + (r._hasAcc ? '<span class="dk-rep-tag" style="background:rgba(56,161,105,.15);color:#38a169">📑 작성됨</span>' : '');
+        return `<div class="dk-rep-item${it.trap ? ' trap' : ''}${String(r.id) === String(cur) ? ' sel' : ''}" onclick="accRepPick('${escHtml(String(r.id))}')">
+          <div class="r1">${tags}<span>${it.when}</span></div><div class="r2">${it.name}</div></div>`;
+      }).join('') : '<div style="padding:14px;text-align:center;color:var(--tx-4);font-size:13px">최근 30일 고장이 없습니다</div>');
+    dd.style.display = 'block';
+  }
+  async function accRepPick(id) {
+    document.getElementById('acc-rep-dd').style.display = 'none';
+    if (String(id || '') === String(_accReportId || '')) return;
+    const r = _accRepList.find(x => String(x.id) === String(id));
+    if (r && r._hasAcc && !confirm('이 고장은 이미 사고보고서가 있어요. 그래도 새로 쓸까요?')) return;
+    if (!id) {   // 연결 안함: 새 보고서면 처음 화면으로, 수정 중이면 연결만 풂
+      if (!_accEditId) { await openAccidentModal(null); return; }
+      _accReportId = null; document.getElementById('acc-linked').style.display = 'none'; accRepLabel(); return;
+    }
+    await accFillFromReport(id);
+    accRepLabel();
+  }
+  document.addEventListener('click', e => {
+    const dd = document.getElementById('acc-rep-dd');
+    if (dd && dd.style.display !== 'none' && !e.target.closest('#acc-rep-dd') && !e.target.closest('#acc-rep-btn')) dd.style.display = 'none';
+  });
+
+  // 고장 상세: 📑 사고보고서 칸 (갇힘정지는 빨간 강조) — 11/30
+  async function renderReportAccident(r) {
+    const el = document.getElementById('rdm-accident-section');
+    if (!el) return;
+    el.innerHTML = '';
+    const [{ data }, exist] = await Promise.all([
+      db.from('accident_reports').select('id').eq('report_id', String(r.id)).order('created_at', { ascending: false }).limit(1),
+      accExistSet([r.id]),
+    ]);
+    if (shareReport?.id !== r.id) return;
+    const ac = data && data[0];
+    if (!ac && exist.has(String(r.id))) {   // 다른 직원이 쓴 보고서 (직원은 못 열어 봄)
+      el.innerHTML = `<div style="margin-top:10px;padding:12px 14px;border-radius:10px;border:1.5px solid #cbd5e0;background:#f7fafc;font-size:13px;color:#2d3748"><b>📑 사고보고서</b> · <span style="color:#38a169;font-weight:700">✅ 작성됨</span> <span style="color:#718096">(다른 직원이 작성)</span></div>`;
+      return;
+    }
+    const trap = r.type === '갇힘정지';
+    const box = `margin-top:10px;padding:12px 14px;border-radius:10px;border:1.5px solid ${trap ? '#feb2b2' : '#cbd5e0'};background:${trap ? '#fff5f5' : '#f7fafc'};display:flex;align-items:center;gap:10px;flex-wrap:wrap`;
+    const btn = (label, fn, bg) => `<button type="button" onclick="${fn}" style="padding:8px 14px;background:${bg};color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer">${label}</button>`;
+    if (ac) {
+      el.innerHTML = `<div style="${box}"><div style="flex:1;min-width:160px;font-size:13px;color:#2d3748"><b>📑 사고보고서</b> · <span style="color:#38a169;font-weight:700">✅ 작성됨</span></div>${btn('보고서 열기', `closeModal('report-detail-modal');openAccidentModal('${ac.id}')`, '#4a5568')}</div>`;
+    } else {
+      el.innerHTML = `<div style="${box}"><div style="flex:1;min-width:160px;font-size:13px;color:${trap ? '#c53030' : '#2d3748'}"><b>📑 사고보고서</b> ${trap ? '· <b>갇힘정지 — 사고보고서를 작성해 주세요</b>' : '<span style="color:#718096">(필요할 때만)</span>'}</div>${btn('📑 사고보고서 작성', `closeModal('report-detail-modal');openAccidentModal(null,'${escHtml(String(r.id))}')`, trap ? '#c53030' : '#4a5568')}</div>`;
+    }
   }
   // 고장 기록에서 미리 채우기 (언제·어디서·현장·호기·조치사항 첫 줄, 신고·처리 내용은 회색 참고 글씨)
   async function accFillFromReport(reportId) {
@@ -4821,6 +4926,9 @@
     if (!r) return;
     const $ = i => document.getElementById(i);
     _accReportId = String(r.id);
+    ['ac-who','ac-what','ac-how','ac-why'].forEach(i => { $(i).placeholder = $(i).dataset.ph || $(i).placeholder; });
+    _accAutoWhere = '';
+    $('ac-where').value = '';
     $('acc-linked').style.display = ''; $('acc-linked').textContent = '🔗 고장 기록에서 불러왔어요 (접수번호 ' + r.id + ')';
     $('ac-type').value = r.type === '갇힘정지' ? '갇힘' : '기타';
     if (r.created_at) { const d = new Date(r.created_at); $('ac-date').value = d.toLocaleDateString('sv'); $('ac-time').value = d.toTimeString().slice(0, 5); }
@@ -4839,6 +4947,69 @@
     if (done) lines.push('- 처리 내용: ' + done.replace(/\s*\n\s*/g, ' / '));
     $('ac-action').value = lines.join('\n');
   }
+  // 📑 미리보기 (다켓처럼: 위에 편집·PDF 저장·닫기) — 11/30
+  async function previewAccident(id) {
+    const { data: a, error } = await db.from('accident_reports').select('*').eq('id', id).single();
+    if (error || !a) { showToast('❌ 불러오기 실패'); return; }
+    const canEdit = currentRole === '관리자' || currentRole === '마스터' || a.author_username === currentUser?.username;
+    let ov = document.getElementById('acc-preview-overlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'acc-preview-overlay';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.85);display:flex;flex-direction:column;align-items:center;overflow-y:auto';
+      document.body.appendChild(ov);
+    }
+    const sc = Math.min(1, (window.innerWidth - 16) / 794);   // 폰에서는 화면 폭에 맞춰 줄여 보여 줌
+    const bs = 'padding:8px 16px;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap';
+    ov.innerHTML = `
+      <div style="position:sticky;top:0;z-index:1;width:100%;background:rgba(0,0,0,0.9);display:flex;justify-content:space-between;align-items:center;padding:10px 14px;box-sizing:border-box;gap:10px;flex-wrap:wrap">
+        <span style="color:#fff;font-size:15px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">📑 ${escHtml(a.site_name || '')} 사고보고서</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          ${canEdit ? `<button onclick="closeAccidentPreview();openAccidentModal('${a.id}')" style="${bs};background:#4a5568">편집</button>` : ''}
+          <button onclick="printAccident('${a.id}')" style="${bs};background:#276749">PDF 저장</button>
+          <button onclick="closeAccidentPreview()" style="${bs};background:#e53e3e">✕ 닫기</button>
+        </div>
+      </div>
+      <div style="margin:16px auto;box-shadow:0 4px 32px rgba(0,0,0,0.5);zoom:${sc}">${buildAccidentReportHTML(a)}</div>`;
+    document.body.style.overflow = 'hidden';
+  }
+  function closeAccidentPreview() {
+    const ov = document.getElementById('acc-preview-overlay');
+    if (ov) ov.remove();
+    document.body.style.overflow = '';
+  }
+  async function deleteAccidentById(id) {
+    if (!confirm('이 사고보고서를 삭제할까요?\n삭제하면 되돌릴 수 없습니다.')) return;
+    const { error } = await db.from('accident_reports').delete().eq('id', id);
+    if (error) { showToast('❌ 삭제 실패: ' + error.message); return; }
+    showToast('🗑 삭제했습니다.');
+    loadAccidentList();
+  }
+  // 조치사항: 비어 있을 때 누르면 "- " 자동, 엔터 치면 다음 줄에 "- " 자동 (11/30 사용자)
+  function accActionFocus(el) {
+    if (!el.value.trim()) { el.value = '- '; requestAnimationFrame(() => el.setSelectionRange(2, 2)); }
+  }
+  function accActionBlur(el) {
+    el.value = el.value.split('\n').filter((l, i, arr) => !(l.trim() === '-' && i === arr.length - 1)).join('\n');   // 마지막 빈 "- " 줄 정리
+    if (el.value.trim() === '-') el.value = '';
+  }
+  document.addEventListener('beforeinput', e => {
+    const el = e.target;
+    if (!el || el.id !== 'ac-action') return;
+    if (e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph') return;
+    e.preventDefault();
+    const st = el.selectionStart, en = el.selectionEnd, v = el.value;
+    const lineStart = v.lastIndexOf('\n', st - 1) + 1;
+    const cur = v.slice(lineStart, st);
+    if (cur.trim() === '-') {   // 빈 "- " 줄에서 엔터 → "- " 지우고 그냥 줄바꿈 없이 끝냄
+      el.value = v.slice(0, lineStart) + v.slice(en);
+      el.setSelectionRange(lineStart, lineStart);
+      return;
+    }
+    const ins = '\n- ';
+    el.value = v.slice(0, st) + ins + v.slice(en);
+    el.setSelectionRange(st + ins.length, st + ins.length);
+  });
   function closeAccidentModal() {
     document.getElementById('acc-modal').style.display = 'none';
     document.body.style.overflow = '';
@@ -5247,14 +5418,26 @@
       _bellCleaned = true;
       db.from('app_bell_reads').delete().eq('username', me).lt('read_at', new Date(Date.now() - 60 * 86400000).toISOString()).then(() => {});
     }
-    const [shRes, fbRes, fbDoneRes, rdRes, schRes, tmRes] = await Promise.all([
+    const [shRes, fbRes, fbDoneRes, rdRes, schRes, tmRes, trapRes] = await Promise.all([
       db.from('report_shares').select('id, report_id, sender, memo, created_at, read_at').eq('recipient', me).gte('created_at', since).order('created_at', { ascending: false }).limit(100),
       db.from('reports').select('id, building, elevator, confirmed_at').eq('status', '처리중').eq('completion_handler', me).not('confirmed_at', 'is', null).lt('confirmed_at', threshold).order('confirmed_at'),
       db.from('reports').select('id, building, elevator, confirmed_at, completion_at').eq('status', '완료').eq('completion_handler', me).not('confirmed_at', 'is', null).gte('completion_at', since).limit(300),
       db.from('app_bell_reads').select('kind, ref_key, read_at').eq('username', me),
       db.from('inspection_schedules').select('elevator_number, inspection_date, arrival_time, inspection_type, building_name, unit_name, installation_place').gte('inspection_date', from30).lte('inspection_date', end7).order('inspection_date'),
       db.from('inspection_teams').select('id, name, main_inspector, sub_inspector, sub_inspector2'),
+      db.from('reports').select('id, building, elevator, created_at, status').eq('type', '갇힘정지').eq('completion_handler', me).gte('created_at', since).order('created_at', { ascending: false }).limit(100),
     ]);
+    // ⓪ 📑 갇힘정지 사고보고서 미작성 (11/30) — 작성되면 '✅ 작성됨'으로 지난 알림
+    const traps = trapRes.data || [];
+    if (traps.length) {
+      const has = await accExistSet(traps.map(t => t.id));
+      traps.forEach(t => {
+        const ok = has.has(String(t.id));
+        items.push({ kind: 'accident', report_id: t.id, ico: '📑', color: '#c53030', read: ok, sortAt: t.created_at,
+          title: `${t.building || ''} ${t.elevator || ''}`.trim(),
+          sub: ok ? `✅ 사고보고서 작성됨 · 갇힘정지 ${fmtBellTime(t.created_at)}` : `🆘 갇힘정지 ${fmtBellTime(t.created_at)} · 사고보고서를 작성해 주세요` });
+      });
+    }
     // ① 공유 (확인한 것은 지난 알림)
     const shares = shRes.data || [];
     if (shares.length) {
@@ -5348,7 +5531,7 @@
       return `<div style="font-size:12px;font-weight:800;color:var(--tx-2);margin:10px 2px 6px">${label} <span style="color:#e53e3e">${list.length}</span></div>` + list.map(({ it, i }) => bellItemHtml(it, i)).join('');
     };
     let html = unread.length
-      ? sec('feedback', '🚨 마무리 안 한 고장') + sec('share', '📥 공유받은 고장') + sec('insp', '🗓️ 우리 조 검사 (7일 이내)')
+      ? sec('accident', '📑 사고보고서 미작성') + sec('feedback', '🚨 마무리 안 한 고장') + sec('share', '📥 공유받은 고장') + sec('insp', '🗓️ 우리 조 검사 (7일 이내)')
       : '<div style="text-align:center;color:var(--tx-4);padding:22px 0;font-size:14px">새 알림이 없습니다 👍</div>';
     if (read.length) {
       read.sort((a, b) => String(b.it.sortAt).localeCompare(String(a.it.sortAt)));
@@ -5374,6 +5557,9 @@
       showReportDetail(it.report_id);
     } else if (it.kind === 'feedback') {
       showReportDetail(it.report_id);
+    } else if (it.kind === 'accident') {
+      if (it.read) showReportDetail(it.report_id);   // 이미 작성됨 → 고장 상세(보고서 열기 버튼 있음)
+      else openAccidentModal(null, it.report_id);    // 미작성 → 고장 내용 채운 작성 창
     } else if (it.kind === 'insp') {
       if (!it.read) await db.from('app_bell_reads').insert({ username: currentUser.username, kind: 'insp', ref_key: it.key });
       goInspDate(it.date);
@@ -10624,7 +10810,8 @@
       document.body.appendChild(overlay);
     }
 
-    const editBtnHtml = currentRole === '마스터'
+    const canEditDk = currentRole === '마스터' || (currentUser && (d.created_by === currentUser.username || d.inspector === currentUser.username));   // 11/30 목록과 같은 기준
+    const editBtnHtml = canEditDk
       ? `<button onclick="closeDocketPreview();openDocketModal('${id}')" style="padding:8px 20px;background:#4a5568;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">편집</button>`
       : '';
 
@@ -10637,7 +10824,7 @@
           <button onclick="closeDocketPreview()" style="padding:8px 16px;background:#e53e3e;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">✕ 닫기</button>
         </div>
       </div>
-      <div style="margin:20px auto;box-shadow:0 4px 32px rgba(0,0,0,0.5)">${html}</div>
+      <div style="margin:20px auto;box-shadow:0 4px 32px rgba(0,0,0,0.5);zoom:${Math.min(1, (window.innerWidth - 16) / 794)}">${html}</div>
     `;
     window._previewDocketData = d;
     document.body.style.overflow = 'hidden';

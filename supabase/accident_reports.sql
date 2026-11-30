@@ -42,3 +42,10 @@ revoke all on public.accident_reports from anon;
 grant select, insert, update, delete on public.accident_reports to authenticated;
 revoke all on function public.acc_me() from anon;
 revoke all on function public.acc_is_admin() from anon;
+-- 고장(report_id) 목록 중 사고보고서가 있는 것만 돌려줌 (누가 썼는지·내용은 안 줌) — 11/30
+create or replace function public.acc_reports_exist(p_ids text[])
+returns setof text language sql stable security definer set search_path = public as $$
+  select distinct report_id from accident_reports where report_id = any(p_ids) and auth.uid() is not null
+$$;
+revoke all on function public.acc_reports_exist(text[]) from public, anon;
+grant execute on function public.acc_reports_exist(text[]) to authenticated;
