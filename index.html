@@ -3568,7 +3568,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.30-22';
+  const APP_VERSION = '2026.11.30-23';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -10452,7 +10452,8 @@
     const reportEl = document.getElementById('dk-report');
     // 최근 7일 신고만 (11/30 사용자) — 수정 중인 다켓에 연결된 옛 신고는 목록에 따로 넣어 줌(안 그러면 저장 때 연결이 풀림)
     const since7 = new Date(Date.now() - 7 * 86400000).toISOString();
-    const { data: recent } = await db.from('reports').select('id, building, elevator, type, parts_replaced, created_at').eq('status', '완료')   // 처리 완료된 신고만 연결 (11/30 사용자).gte('created_at', since7).order('created_at', { ascending: false }).limit(300);
+    // 처리 완료된 신고만 연결 (11/30 사용자)
+    const { data: recent } = await db.from('reports').select('id, building, elevator, type, parts_replaced, created_at').eq('status', '완료').gte('created_at', since7).order('created_at', { ascending: false }).limit(300);
     const data = recent || [];
     if (selectedId && !data.some(r => String(r.id) === String(selectedId))) {
       const { data: old } = await db.from('reports').select('id, building, elevator, type, parts_replaced, created_at').eq('id', selectedId).maybeSingle();
@@ -10645,14 +10646,15 @@
     (elevs || []).forEach(e => {
       if (e.unit_name) {
         const place = e.installation_place ? ' - ' + e.installation_place : '';
-        elevEl.innerHTML += `<option value="${escHtml(e.unit_name)}" data-full="${escHtml(e.unit_name + place)}">${escHtml(e.unit_name + place)}</option>`;
+        elevEl.innerHTML += `<option value="${escHtml(e.unit_name)}" data-full="${escHtml(e.unit_name + place)}" data-place="${escHtml(e.installation_place || '')}">${escHtml(e.unit_name + place)}</option>`;
       }
     });
     // 고장 접수 호기는 "호기명 - 설치장소" 형태로 저장돼 있어서 둘 다로 맞춰 봄 (11/30)
     if (presetElevator) {
       const p = String(presetElevator).trim();
       const opt = [...elevEl.options].find(o => o.value && (o.value === p || o.dataset.full === p))
-               || [...elevEl.options].find(o => o.value && p.startsWith(o.value + ' - '));
+               || [...elevEl.options].find(o => o.value && p.startsWith(o.value + ' - '))
+               || [...elevEl.options].find(o => o.value && o.dataset.place && o.dataset.place === p);   // 옛 신고는 설치장소만 저장돼 있음 (예: "103-4")
       if (opt) elevEl.value = opt.value;
     }
   }
