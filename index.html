@@ -3662,7 +3662,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.30-40';
+  const APP_VERSION = '2026.11.30-42';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -4636,6 +4636,14 @@
         return `<div>${e(line) || '&nbsp;'}</div>`;
       }).join('');
     };
+    // 양식에 호기 칸이 없어서 사고현장명 옆에 "3호기 (202-1)"처럼 붙임 (11/30)
+    const elevTxt = (() => {
+      const v = String(d.elevator || '').trim();
+      if (!v) return '';
+      const [unit, place] = v.split(' - ');
+      const no = (unit.match(/^(\d+)\s/) || [])[1];
+      return (no ? no + '호기' : unit) + (place ? ` (${place})` : '');
+    })();
     const when = dt ? `${dt.getMonth() + 1}월 ${dt.getDate()}일 ${p2(dt.getHours())}:${p2(dt.getMinutes())}분` : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;월&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;일&nbsp;&nbsp;:&nbsp;&nbsp;분';
 
     return `<div style="position:relative;width:794px;height:1123px;background:#fff;color:#000;font-family:'맑은 고딕','Malgun Gothic',sans-serif;font-size:13px;box-sizing:border-box;padding:0">
@@ -4652,7 +4660,7 @@
       <div class="acc-flow" style="position:absolute;left:61px;top:235px;width:674px">
       <table style="width:674px;border-collapse:collapse;table-layout:fixed">
         <colgroup><col style="width:104px"><col style="width:86px"><col style="width:62px"><col style="width:120px"><col style="width:102px"><col style="width:200px"></colgroup>
-        <tr style="height:29px"><td ${td(0, lab)}>사고현장명</td><td colspan="5" ${td(0, 'padding:0 8px')}>${e(d.site_name)}</td></tr>
+        <tr style="height:29px"><td ${td(0, lab)}>사고현장명</td><td colspan="5" ${td(0, 'padding:0 8px')}>${e(d.site_name)}${elevTxt ? `<span style="margin-left:10px">${e(elevTxt)}</span>` : ''}</td></tr>
         <tr style="height:29px"><td ${td(0, lab)}>사 고 일 시</td><td colspan="5" ${td(0, 'padding:0 8px')}>${dt
           ? `${dt.getFullYear()}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일(${wd}) ${p2(dt.getHours())}:${p2(dt.getMinutes())}분경`
           : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;년&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;월&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;일(&nbsp;&nbsp;&nbsp;)&nbsp;&nbsp;&nbsp;:&nbsp;&nbsp;&nbsp;분경'}</td></tr>
@@ -4734,7 +4742,8 @@
     if (!data.length) { el.innerHTML = '<div style="text-align:center;color:var(--tx-4);padding:40px">작성된 사고보고서가 없습니다.</div>'; return; }
     el.innerHTML = data.map(a => {
       const c = ACC_TYPE_COLOR[a.accident_type] || '#718096';
-      const when = a.occurred_at ? new Date(a.occurred_at).toLocaleString('ko-KR', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '일시 미입력';
+      const od = a.occurred_at ? new Date(a.occurred_at) : null;   // 카드용 짧은 날짜: 2026.11.30(월) 17:27
+      const when = od ? `${od.getFullYear()}.${od.getMonth() + 1}.${od.getDate()}(${'일월화수목금토'[od.getDay()]}) ${String(od.getHours()).padStart(2, '0')}:${String(od.getMinutes()).padStart(2, '0')}` : '일시 미입력';
       const canEdit = currentRole === '마스터' || a.author_username === currentUser.username;   // 11/30 사용자: 편집 = 마스터·작성자
       const canDelete = currentRole === '마스터';   // 삭제 = 마스터만
       const bs = 'padding:6px 11px;color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap';
@@ -4742,10 +4751,13 @@
         <span style="padding:3px 9px;border-radius:7px;font-size:11px;font-weight:800;background:${c};color:#fff;white-space:nowrap">${escHtml(a.accident_type || '기타')}</span>
         <div style="flex:1;min-width:0">
           <div style="font-size:15px;font-weight:700;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(a.site_name || '현장 미입력')}${a.elevator ? ' · ' + escHtml(a.elevator) : ''}</div>
-          <div style="font-size:12px;color:var(--tx-3);margin-top:3px">${when} · 작성: ${escHtml(a.author_name || a.author_username || '-')}${a.report_id ? ' · 🔗 고장 연결' : ''}</div>
+          <div style="font-size:12px;color:var(--tx-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">📅 ${when}</div>
+          <div style="font-size:12px;color:var(--tx-3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">✍️ 작성: ${escHtml(a.author_name || a.author_username || '-')}${a.report_id ? ' · 🔗 고장 연결' : ''}</div>
         </div>
-        ${canEdit ? `<button onclick="event.stopPropagation();openAccidentModal('${a.id}')" style="${bs};background:#4a5568">편집</button>` : ''}
-        ${canDelete ? `<button onclick="event.stopPropagation();deleteAccidentById('${a.id}')" style="${bs};background:#e53e3e">삭제</button>` : ''}
+        ${(canEdit || canDelete) ? `<div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0">
+          ${canEdit ? `<button onclick="event.stopPropagation();openAccidentModal('${a.id}')" style="${bs};background:#4a5568">편집</button>` : ''}
+          ${canDelete ? `<button onclick="event.stopPropagation();deleteAccidentById('${a.id}')" style="${bs};background:#e53e3e">삭제</button>` : ''}
+        </div>` : ''}
       </div>`;
     }).join('');
   }
