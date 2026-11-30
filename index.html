@@ -1309,21 +1309,21 @@
   </div>
 
   <div class="page" id="page-docket">
-    <div style="max-width:900px;margin:0 auto">
-      <!-- 목록 헤더 -->
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap">
-        <h2 style="font-size:20px;font-weight:800;color:var(--tx)">📝 서비스다켓</h2>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <select id="docket-filter-type" onchange="renderDocketList()" style="padding:8px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;color:var(--tx);background:var(--bg-card)">
-            <option value="">전체 양식</option>
-            <option value="TKE">TKE</option>
-            <option value="대솔이엘">대솔이엘</option>
-          </select>
-          <input id="docket-filter-site" type="text" placeholder="현장명 검색" oninput="renderDocketList()" style="padding:8px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;color:var(--tx);background:var(--bg-card);width:140px" />
-          <button onclick="openDocketModal(null)" style="padding:8px 16px;background:var(--btn-bg);color:var(--btn-tx);border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">+ 새 다켓</button>
-        </div>
+    <!-- 11/30: 사고보고서 화면과 같은 모양(카드 안, 제목+새 다켓 / 필터 / 목록) -->
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+        <h2 style="margin:0">📝 서비스다켓</h2>
+        <button onclick="openDocketModal(null)" style="padding:9px 16px;background:var(--btn-bg);color:var(--btn-tx);border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">+ 새 다켓</button>
       </div>
-      <div id="docket-list" style="display:grid;gap:12px"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <select id="docket-filter-type" onchange="renderDocketList()" style="padding:8px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;color:var(--tx);background:var(--bg-card)">
+          <option value="">전체 양식</option>
+          <option value="TKE">TKE</option>
+          <option value="대솔이엘">대솔이엘</option>
+        </select>
+        <input id="docket-filter-site" type="text" placeholder="현장명 검색" oninput="clearTimeout(window._dkFt);window._dkFt=setTimeout(renderDocketList,300)" style="padding:8px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;color:var(--tx);background:var(--bg-card);flex:1;min-width:140px" />
+      </div>
+      <div id="docket-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:10px"></div>
     </div>
   </div>
 
@@ -3662,7 +3662,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.30-42';
+  const APP_VERSION = '2026.11.30-43';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -10897,20 +10897,26 @@
     if (!data?.length) { listEl.innerHTML = '<div style="text-align:center;color:var(--tx-4);padding:40px">등록된 서비스다켓이 없습니다.</div>'; return; }
 
     listEl.innerHTML = data.map(d => {
-      const dateStr = d.completed_at ? new Date(d.completed_at).toLocaleDateString('ko-KR') : (d.created_at ? new Date(d.created_at).toLocaleDateString('ko-KR') : '-');
-      const typeBadge = d.type === 'TKE' ? 'background:#2b6cb0;color:#fff' : 'background:#276749;color:#fff';
-      const canEdit = currentRole === '마스터' || (currentUser && d.created_by === currentUser.username);   // 11/30 사용자: 편집 = 마스터·만든 사람, 삭제 = 마스터
-      const editBtn = canEdit ? `<button onclick="event.stopPropagation();openDocketModal('${d.id}')" style="padding:5px 12px;background:#4a5568;color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap">편집</button>` : '';
-      const delBtn = currentRole === '마스터' ? `<button onclick="event.stopPropagation();deleteDocket('${d.id}')" style="padding:5px 12px;background:#e53e3e;color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap">삭제</button>` : '';
-      return `<div onclick="previewDocket('${d.id}')" style="background:var(--bg-card);border:1px solid var(--br);border-radius:12px;padding:16px 18px;cursor:pointer;display:flex;align-items:center;gap:14px;transition:border-color 0.2s" onmouseover="this.style.borderColor='var(--br-hi)'" onmouseout="this.style.borderColor='var(--br)'">
-        <span style="padding:3px 10px;border-radius:6px;font-size:11px;font-weight:700;${typeBadge};white-space:nowrap">${d.type}</span>
+      const c = d.type === 'TKE' ? '#2b6cb0' : '#276749';
+      const cd = d.completed_at ? new Date(d.completed_at) : (d.created_at ? new Date(d.created_at) : null);
+      const when = cd ? `${cd.getFullYear()}.${cd.getMonth() + 1}.${cd.getDate()}(${'일월화수목금토'[cd.getDay()]}) ${String(cd.getHours()).padStart(2, '0')}:${String(cd.getMinutes()).padStart(2, '0')}` : '일시 미입력';
+      const canEdit = currentRole === '마스터' || (currentUser && d.created_by === currentUser.username);   // 11/30 사용자: 편집 = 마스터·작성자, 삭제 = 마스터
+      const canDelete = currentRole === '마스터';
+      const bs = 'padding:6px 11px;color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap';
+      const sign = d.customer_signature
+        ? '<span style="font-size:11px;font-weight:800;color:#38a169;background:rgba(56,161,105,.12);padding:2px 7px;border-radius:9px;white-space:nowrap">✅ 서명</span>'
+        : '<span style="font-size:11px;font-weight:800;color:#e53e3e;background:rgba(229,62,62,.12);padding:2px 7px;border-radius:9px;white-space:nowrap">✍️ 서명 전</span>';
+      return `<div onclick="previewDocket('${d.id}')" style="background:var(--bg-card);border:1px solid var(--br);border-left:4px solid ${c};border-radius:12px;padding:13px 14px;cursor:pointer;display:flex;align-items:center;gap:10px">
+        <span style="padding:3px 8px;border-radius:7px;font-size:11px;font-weight:800;background:${c};color:#fff;white-space:nowrap">${escHtml(d.type || '')}</span>
         <div style="flex:1;min-width:0">
-          <div style="font-size:15px;font-weight:700;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.site_name || '현장 미입력'} ${d.elevator ? `· ${d.elevator}` : ''}</div>
-          <div style="font-size:12px;color:var(--tx-3);margin-top:3px">${dateStr} · ${d.fault_area || '고장부위 미입력'} · 담당: ${d.inspector || '-'}</div>
+          <div style="font-size:15px;font-weight:700;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(d.site_name || '현장 미입력')}${d.elevator ? ' · ' + escHtml(d.elevator) : ''}</div>
+          <div style="font-size:12px;color:var(--tx-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">📅 ${when}</div>
+          <div style="font-size:12px;color:var(--tx-3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sign} 담당: ${escHtml(d.inspector || '-')}${d.fault_area ? ' · ' + escHtml(d.fault_area) : ''}</div>
         </div>
-        ${d.customer_signature ? '<span style="font-size:20px" title="서명 완료">✅</span>' : '<span style="font-size:11px;font-weight:800;color:#e53e3e;background:rgba(229,62,62,.12);padding:3px 8px;border-radius:9px;white-space:nowrap">✍️ 서명 전</span>'}
-        ${editBtn}
-        ${delBtn}
+        ${(canEdit || canDelete) ? `<div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0">
+          ${canEdit ? `<button onclick="event.stopPropagation();openDocketModal('${d.id}')" style="${bs};background:#4a5568">편집</button>` : ''}
+          ${canDelete ? `<button onclick="event.stopPropagation();deleteDocket('${d.id}')" style="${bs};background:#e53e3e">삭제</button>` : ''}
+        </div>` : ''}
       </div>`;
     }).join('');
   }
