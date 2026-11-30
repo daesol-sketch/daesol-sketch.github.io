@@ -1487,8 +1487,8 @@
         </div>
       </div>
 
-      <!-- 보수작업 정보 -->
-      <div style="background:var(--bg-high);border-radius:10px;padding:14px;margin-bottom:16px">
+      <!-- 보수작업 정보 (TKE 양식 전용 — 대솔이엘 PDF엔 이 칸이 없어서 숨김, 11/30) -->
+      <div id="dk-work-card" style="background:var(--bg-high);border-radius:10px;padding:14px;margin-bottom:16px">
         <div style="font-size:13px;font-weight:700;color:var(--tx-3);margin-bottom:10px">🔧 보수작업 정보</div>
         <div style="display:flex;gap:20px;margin-bottom:12px;flex-wrap:wrap">
           <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--tx)">
@@ -3568,7 +3568,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.30-16';
+  const APP_VERSION = '2026.11.30-20';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -4825,6 +4825,16 @@
      ② 🚨 내가 처리중인데 8시간 넘게 완료 안 한 고장 → 누르면 고장 상세 (완료해야 사라짐)
      ③ 🗓️ 우리 조 검사 7일 이내 → 누르면 그날 검사일정 + 확인 기록(app_bell_reads)
      (나중에: 갇힘정지 사고보고서 미작성 알림 추가 예정) */
+  // 📅 투명 날짜칸(📅 버튼 위에 덮은 input[type=date]) 어디를 눌러도 달력이 열리게 (11/30)
+  //   PC 크롬은 날짜칸의 작은 달력 아이콘만 눌러야 열려서, 📅 버튼 오른쪽 끝만 반응하던 문제. 옆 글자칸 날짜로 달력 시작
+  document.addEventListener('click', e => {
+    const t = e.target;
+    if (!(t instanceof HTMLInputElement) || t.type !== 'date' || getComputedStyle(t).opacity !== '0') return;
+    const txt = t.parentElement?.parentElement?.querySelector('input[type=text]');
+    if (txt && /^\d{4}-\d{2}-\d{2}$/.test(txt.value)) t.value = txt.value;
+    try { t.showPicker(); } catch (_) {}
+  }, true);
+
   let _bellItems = [], _bellTimer = null, _bellBusy = false, _bellCleaned = false;
   const BELL_KEEP_DAYS = 30;   // 읽은 알림도 30일까지 '지난 알림'으로 남김 (11/30)
   async function loadBellItems() {
@@ -10647,8 +10657,18 @@
     }
   }
 
+  // PDF 접수호기 칸이 좁아서 "5 소방구조/장애인용" → "5호기" (용도는 뺌) — 11/30
+  function dkElevLabel(e) {
+    const t = (e || '').trim();
+    const m = t.match(/^(\d+)\s/);
+    return m ? m[1] + '호기' : t;
+  }
   function setDocketType(type) {
     _docketType = type;
+    const wc = document.getElementById('dk-work-card'); if (wc) wc.style.display = type === 'TKE' ? '' : 'none';
+    const pr = document.getElementById('dk-parts-rows'), mx = DK_PARTS_MAX[type] || 6;
+    if (pr && pr.children.length > mx) showToast(`⚠️ ${type} 양식에는 부품이 ${mx}개까지만 찍혀요. ${pr.children.length - mx}개를 줄여 주세요.`);
+    if (type === 'TKE' && typeof docketWorkDetails !== 'undefined' && docketWorkDetails.length > 4) showToast('⚠️ TKE 양식에는 세부작업내용이 4줄까지만 찍혀요.');
     const btnTke = document.getElementById('dk-type-tke');
     const btnDs = document.getElementById('dk-type-daesol');
     if (type === 'TKE') {
@@ -10660,8 +10680,11 @@
     }
   }
 
+  const DK_PARTS_MAX = { TKE: 5, '대솔이엘': 6 };   // PDF 양식의 부품 칸 수 (11/30)
   function addDocketPart(part) {
     const rows = document.getElementById('dk-parts-rows');
+    const max = DK_PARTS_MAX[_docketType] || 6;
+    if (!part && rows.children.length >= max) { showToast(`${_docketType === 'TKE' ? 'TKE' : '대솔이엘'} 양식에는 부품이 ${max}개까지만 들어가요.`); return; }
     document.getElementById('dk-parts-empty').style.display = 'none';
     const idx = rows.children.length;
     const div = document.createElement('div');
@@ -10706,6 +10729,7 @@
     ).join('');
   }
   function addWorkDetailRow() {
+    if (docketWorkDetails.length >= 4) { showToast('TKE 양식에는 세부작업내용이 4줄까지만 들어가요.'); return; }   // PDF 칸이 4줄 (11/30)
     docketWorkDetails.push({ detail: '', count: '', unit: '' });
     renderDocketWorkDetails();
   }
@@ -10882,7 +10906,7 @@
       + '<img src="data:image/png;base64,' + TKE_FORM_B64 + '" style="width:794px;display:block" />'
       + field(109, 135, 365, 22, esc(d.site_name||''))
       + field(109, 159, 150, 22, esc(d.inspector||''))
-      + field(141, 216,  88, 22, esc(d.elevator||''))
+      + field(141, 216,  88, 22, esc(dkElevLabel(d.elevator)))
       + field(320, 216,  30, 22, fmtHour(d.received_at), 'justify-content:center')
       + field(347, 216,  30, 22, fmtMin(d.received_at),  'justify-content:center')
       + field(492, 216,  30, 22, fmtHour(d.arrived_at),  'justify-content:center')
@@ -10966,7 +10990,7 @@
       + field(155, 121, 440, 25, esc(d.site_name))
       + field(601, 121, 147, 25, esc(d.inspector))
       + field(155, 196, 240, 25, fmtDate(d.occurred_at))
-      + field(318, 196,  65, 25, esc(d.elevator), 'justify-content:center')
+      + field(318, 196,  65, 25, esc(dkElevLabel(d.elevator)), 'justify-content:center')
       + field(507, 196,  28, 25, fmtHour(d.received_at), 'justify-content:center')
       + field(528, 196,  28, 25, fmtMin(d.received_at),  'justify-content:center')
       + field(684, 196,  25, 25, fmtHour(d.arrived_at), 'justify-content:center')
