@@ -324,6 +324,15 @@
     .home-grid-item .gi-icon { font-size: 28px; }
     .home-grid-item .gi-label { font-size: 12px; font-weight: 600; color: var(--tx-2); line-height: 1.3; }
     @media (max-width: 480px) { .home-grid { grid-template-columns: repeat(2, 1fr); } }
+    /* 📑 사고보고서 작성 창 — 핸드폰 (11/30) */
+    #acc-modal input::placeholder, #acc-modal textarea::placeholder { color: var(--tx-4) !important; opacity: 1; font-style: italic; }
+    @media (max-width: 600px) {
+      #acc-modal { background: var(--bg-card) !important; }
+      #acc-modal .acc-box { margin: 0 !important; border: none !important; border-radius: 0 !important; min-height: 100%; padding: 14px 12px 0 !important; box-sizing: border-box; }
+      #acc-modal .acc-grid2, #acc-modal .acc-grid3 { grid-template-columns: minmax(0, 1fr) !important; }
+      #acc-modal input, #acc-modal select, #acc-modal textarea { font-size: 16px !important; }
+      #acc-modal #acc-actions { position: sticky; bottom: 0; background: var(--bg-card); margin: 0 -12px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--br); z-index: 5; }
+    }
     /* 다켓 신고건 목록 (11/30) */
     .dk-rep-dd { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 60; max-height: 340px; overflow-y: auto; background: var(--bg-card); border: 1.5px solid var(--br-mid); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
     .dk-rep-item { padding: 9px 12px; border-bottom: 1px solid var(--br); cursor: pointer; }
@@ -559,6 +568,7 @@
   <button class="drawer-menu-item tab-btn" id="tab-road-btn" onclick="switchTab('road');closeNavMenu()" style="display:none"><span class="menu-icon ico-green">📆</span> 로드표</button>
   <button class="drawer-menu-item tab-btn" id="tab-jungong-btn" onclick="switchTab('jungong');closeNavMenu()" style="display:none"><span class="menu-icon">📋</span> 준공계</button>
   <button class="drawer-menu-item tab-btn" id="tab-gongsa-btn" onclick="switchTab('gongsa');closeNavMenu()" style="display:none"><span class="menu-icon">📸</span> 공사팀 사진철</button>
+  <button class="drawer-menu-item tab-btn" id="tab-accident-btn" onclick="switchTab('accident');closeNavMenu()" style="display:none"><span class="menu-icon">📑</span> 사고보고서</button>
   <button class="drawer-menu-item tab-btn" id="tab-docket-btn" onclick="switchTab('docket');closeNavMenu()" style="display:none"><span class="menu-icon">📝</span> 서비스다켓</button>
   <button class="drawer-menu-item tab-btn" id="tab-sites-btn" onclick="switchTab('sites');closeNavMenu()" style="display:none"><span class="menu-icon">👤</span> 인사 관리</button>
   <button class="drawer-menu-item tab-btn" id="tab-holiday-btn" onclick="switchTab('holiday');closeNavMenu()" style="display:none"><span class="menu-icon ico-red">📅</span> 휴일 관리</button>
@@ -1277,6 +1287,24 @@
   </div>
 
   <!-- 서비스다켓 -->
+  <!-- 📑 사고보고서 (11/30) -->
+  <div class="page" id="page-accident">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+        <h2 style="margin:0">📑 사고보고서</h2>
+        <button onclick="openAccidentModal(null)" style="padding:9px 16px;background:var(--btn-bg);color:var(--btn-tx);border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">+ 새 보고서</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <select id="acc-filter-type" onchange="loadAccidentList()" style="padding:8px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;color:var(--tx);background:var(--bg-card)">
+          <option value="">전체 유형</option><option>갇힘</option><option>부상</option><option>파손</option><option>민원</option><option>기타</option>
+        </select>
+        <input id="acc-filter-site" type="text" placeholder="현장명 검색" oninput="clearTimeout(window._accFt);window._accFt=setTimeout(loadAccidentList,300)" style="padding:8px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;color:var(--tx);background:var(--bg-card);flex:1;min-width:140px" />
+      </div>
+      <div id="acc-scope-hint" style="font-size:12px;color:var(--tx-4);margin-bottom:10px"></div>
+      <div id="acc-list" style="display:grid;gap:10px"></div>
+    </div>
+  </div>
+
   <div class="page" id="page-docket">
     <div style="max-width:900px;margin:0 auto">
       <!-- 목록 헤더 -->
@@ -1297,6 +1325,60 @@
   </div>
 
   <!-- 서비스다켓 모달 -->
+  <!-- 📑 사고보고서 작성 창 (11/30) -->
+  <div id="acc-modal" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.7);overflow-y:auto">
+    <div class="acc-box" style="max-width:720px;margin:50px auto;background:var(--bg-card);border-radius:16px;border:1px solid var(--br);padding:24px 22px;position:relative">
+      <button onclick="closeAccidentModal()" style="position:absolute;top:14px;right:14px;background:none;border:none;font-size:22px;cursor:pointer;color:var(--tx-3)">✕</button>
+      <h2 style="font-size:18px;font-weight:800;margin:0 0 16px;color:var(--tx)" id="acc-modal-title">📑 사고보고서 작성</h2>
+      <div id="acc-linked" style="display:none;font-size:12px;color:#2b6cb0;background:rgba(43,108,176,.1);border-radius:8px;padding:8px 10px;margin-bottom:12px"></div>
+      <div class="acc-grid2" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px">
+        <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">사고 유형</label>
+          <select id="ac-type" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)"><option>갇힘</option><option>부상</option><option>파손</option><option>민원</option><option>기타</option></select></div>
+        <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">사고일시</label>
+          <div style="display:flex;gap:6px"><input type="date" id="ac-date" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);flex:1.3;min-width:0" /><input type="time" id="ac-time" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);flex:1;min-width:0" /></div></div>
+        <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">사고현장명</label>
+          <input id="ac-site" list="ac-site-list" placeholder="현장명 입력 후 목록에서 선택" autocomplete="off" onchange="accSiteChanged()" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)" /><datalist id="ac-site-list"></datalist></div>
+        <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">호기</label>
+          <select id="ac-elev" onchange="accElevChanged()" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)"><option value="">호기 선택</option></select></div>
+      </div>
+      <div style="background:var(--bg-high);border-radius:10px;padding:12px;margin-bottom:12px">
+        <div style="font-size:13px;font-weight:700;color:var(--tx-3);margin-bottom:8px">✍️ 작성자</div>
+        <div class="acc-grid3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+          <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">직위</label><input id="ac-a-pos" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)" /></div>
+          <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">성명</label><input id="ac-a-name" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)" /></div>
+          <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">연락처</label><input id="ac-a-phone" type="tel" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)" /></div>
+        </div>
+      </div>
+      <div style="background:var(--bg-high);border-radius:10px;padding:12px;margin-bottom:12px">
+        <div style="font-size:13px;font-weight:700;color:var(--tx-3);margin-bottom:4px">📋 사고 내용 (육하원칙에 의해 상세히 기재)</div>
+        <div style="font-size:12px;color:var(--tx-4);margin-bottom:8px">1) 언제 = 위 사고일시가 그대로 들어가요. 회색 글씨는 참고용이에요(PDF엔 안 찍힘).</div>
+        <div style="display:grid;gap:8px">
+          <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">2) 어디서 (장소)</label><input id="ac-where" placeholder="예: ○○아파트 213동 1호기 승강기에서" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)" /></div>
+          <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">3) 누가 (행위자)</label><textarea id="ac-who" rows="2" placeholder="예: 이용자(010-0000-0000) 성인1, 아동1" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);resize:vertical"></textarea></div>
+          <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">4) 무엇을 (원인)</label><textarea id="ac-what" rows="2" placeholder="예: 승강기 탑승 후 14층으로 상행 이동중" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);resize:vertical"></textarea></div>
+          <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">5) 어떻게 (행위)</label><textarea id="ac-how" rows="2" placeholder="예: 7층에서 덜컹거린 후 14층으로 운행 후 하차함" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);resize:vertical"></textarea></div>
+          <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">6) 왜 (무엇 때문에)</label><textarea id="ac-why" rows="2" placeholder="예: 마그네틱테이프 청소, 카도어 점검 (에러코드 …)" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);resize:vertical"></textarea></div>
+        </div>
+      </div>
+      <div style="margin-bottom:12px"><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">🛠 조치사항 <span style="font-weight:400;color:var(--tx-4)">— 줄 앞에 "- "를 쓰면 줄이 넘어가도 글자 자리가 맞춰져요</span></label>
+        <textarea id="ac-action" rows="7" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);resize:vertical;line-height:1.6"></textarea></div>
+      <div style="background:var(--bg-high);border-radius:10px;padding:12px;margin-bottom:12px">
+        <div style="font-size:13px;font-weight:700;color:var(--tx-3);margin-bottom:8px">👷 보수관리 책임자 <span style="font-weight:400;font-size:12px;color:var(--tx-4)">(현장을 고르면 점검자로 채워져요)</span></div>
+        <div id="ac-mgrs" style="display:grid;gap:6px"></div>
+      </div>
+      <div class="acc-grid3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px">
+        <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">보고자</label><input id="ac-reporter" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)" /></div>
+        <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">보고 일시</label><input id="ac-rdate" type="date" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)" /></div>
+        <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">비고</label><input id="ac-note" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)" /></div>
+      </div>
+      <div id="acc-actions" style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="ac-del-btn" onclick="deleteAccident()" style="display:none;padding:12px 14px;background:none;border:1.5px solid #e53e3e;color:#e53e3e;border-radius:8px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">삭제</button>
+        <button onclick="saveAccident(false)" style="flex:1;padding:12px;background:var(--btn-bg);color:var(--btn-tx);border:none;border-radius:8px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer">💾 저장</button>
+        <button onclick="saveAccident(true)" style="flex:1;padding:12px;background:#2b6cb0;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer">📄 저장 + PDF</button>
+      </div>
+    </div>
+  </div>
+
   <div id="docket-modal" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.7);overflow-y:auto">
     <div class="dk-box" style="max-width:720px;margin:60px auto;background:var(--bg-card);border-radius:16px;border:1px solid var(--br);padding:28px 24px;position:relative">
       <button onclick="closeDocketModal()" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:22px;cursor:pointer;color:var(--tx-3)">✕</button>
@@ -3568,7 +3650,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.30-29';
+  const APP_VERSION = '2026.11.30-31';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -3843,7 +3925,7 @@
   updateClock(); setInterval(updateClock, 1000);
 
   /* ── NAV MENU (사이드 드로어) ── */
-  const TAB_LABELS = { home:'홈', fault:'🔧 고장 관리', duty:'🕐 고장 담당자 현황', mgmt:'🏢 관리현장', sites:'👤 관리', jungong:'📋 준공계', gongsa:'📸 공사팀 사진철', holiday:'📅 휴일 관리', 'insp-calendar':'🗓️ 검사일정', road:'📆 로드표', docket:'📝 서비스다켓', 'call-logs':'📞 전화 기록', contracts:'📄 계약서', stats:'📊 통계', 'push-test':'🔔 알림 테스트', manual:'📘 사용 설명서' };
+  const TAB_LABELS = { home:'홈', fault:'🔧 고장 관리', duty:'🕐 고장 담당자 현황', mgmt:'🏢 관리현장', sites:'👤 관리', jungong:'📋 준공계', gongsa:'📸 공사팀 사진철', holiday:'📅 휴일 관리', 'insp-calendar':'🗓️ 검사일정', road:'📆 로드표', docket:'📝 서비스다켓', 'call-logs':'📞 전화 기록', contracts:'📄 계약서', stats:'📊 통계', 'push-test':'🔔 알림 테스트', accident:'📑 사고보고서', manual:'📘 사용 설명서' };
   function toggleNavMenu() {
     if (!currentUser) return;
     document.getElementById('side-drawer').classList.toggle('open');
@@ -4002,6 +4084,7 @@
     if (tab === 'insp-calendar') loadInspCalendar();
     if (tab === 'road') loadRoad();
     if (tab === 'docket') initDocketTab();
+    if (tab === 'accident') loadAccidentList();
     if (tab === 'call-logs') loadCallLogs();
     if (tab === 'contracts') loadContracts();
     if (tab === 'stats') initStatsTab();
@@ -4508,6 +4591,320 @@
     closeModal('report-detail-modal');
     await loadReports(); updateStats(); updatePendingBadge(); renderList(); if(document.getElementById('page-done').classList.contains('active')) renderDonePage();
     if (newDocketId && confirm('📝 서비스다켓이 만들어졌어요.\n\n지금 열어서 고장부위·고장원인·부품을 입력하고 서명을 받을까요?\n(나중에 서비스다켓 메뉴나 이 고장 상세에서도 열 수 있어요)')) openDocketModal(newDocketId);
+  }
+
+  // 📑 사고보고서 양식 (11/30) — 원본 한글 양식(사고보고서.pdf)을 표로 다시 그림. A4 794px 폭.
+  //   보수관리 책임자 3줄(원본 2줄 → 현장 점검자 최대 3명)
+  function buildAccidentReportHTML(d) {
+    d = d || {};
+    const e = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const ml = s => e(s).replace(/\n/g, '<br>');
+    const dt = d.occurred_at ? new Date(d.occurred_at) : null;
+    const wd = dt ? '일월화수목금토'[dt.getDay()] : '';
+    const p2 = n => String(n).padStart(2, '0');
+    const rp = d.report_date ? new Date(d.report_date) : null;
+    const B = '1px solid #000';
+    const td = (w, extra) => `style="border:${B};${w ? 'width:' + w + 'px;' : ''}${extra || ''}"`;
+    const lab = 'text-align:center;letter-spacing:2px;';
+    const mgr = (Array.isArray(d.managers) ? d.managers : []).slice(0, 3);
+    while (mgr.length < 3) mgr.push({});
+    const sixRow = (num, label, val) => `<div style="display:flex;gap:4px;margin:2px 0;line-height:1.55">
+        <div style="flex-shrink:0;width:150px;font-weight:700;white-space:pre">${num} ${label}</div><div style="flex-shrink:0">:</div>
+        <div style="flex:1;min-width:0;padding-left:4px;word-break:break-all">${val}</div></div>`;
+    // 조치사항: "- "로 시작하는 줄은 내어쓰기(줄이 넘어가도 '- ' 다음 첫 글자에 맞춤),
+    //   앞에 띄어쓰기로 이어 쓴 줄도 같은 자리에 맞춤 (11/30 사용자)
+    const actionHtml = txt => {
+      let inBullet = false;
+      return String(txt || '').split(/\r?\n/).map(line => {
+        const m = line.match(/^\s*([-•·※*])\s*(.*)$/);
+        if (m) { inBullet = true; return `<div style="padding-left:1.15em;text-indent:-1.15em">${e(m[1])}&nbsp;${e(m[2])}</div>`; }
+        if (inBullet && /^\s+\S/.test(line)) return `<div style="padding-left:1.15em">${e(line.trim())}</div>`;
+        inBullet = false;
+        return `<div>${e(line) || '&nbsp;'}</div>`;
+      }).join('');
+    };
+    const when = dt ? `${dt.getMonth() + 1}월 ${dt.getDate()}일 ${p2(dt.getHours())}:${p2(dt.getMinutes())}분` : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;월&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;일&nbsp;&nbsp;:&nbsp;&nbsp;분';
+
+    return `<div style="position:relative;width:794px;height:1123px;background:#fff;color:#000;font-family:'맑은 고딕','Malgun Gothic',sans-serif;font-size:13px;box-sizing:border-box;padding:0">
+      <div style="position:absolute;left:0;right:0;top:86px;text-align:center;font-size:30px;font-weight:800;letter-spacing:18px;padding-left:18px">사 고 보 고 서</div>
+      <div style="position:absolute;left:222px;top:128px;width:356px;border-top:3px double #000"></div>
+      <!-- 결재 -->
+      <table style="position:absolute;left:384px;top:148px;border-collapse:collapse;font-size:12px;text-align:center">
+        <tr><td rowspan="2" ${td(28, 'line-height:1.6')}>결<br><br>재</td>
+          <td ${td(45)}>담당</td><td ${td(45)}>부팀장</td><td ${td(45)}>팀장</td><td ${td(45)}>이사</td><td ${td(45)}>전무</td><td colspan="2" ${td(90, 'letter-spacing:10px')}>대표</td></tr>
+        <tr style="height:46px"><td ${td(45)}></td><td ${td(45)}></td><td ${td(45)}></td><td ${td(45)}></td><td ${td(45)}></td><td ${td(45)}></td><td ${td(45)}></td></tr>
+      </table>
+      <!-- 본문 -->
+      <table style="position:absolute;left:61px;top:235px;width:674px;border-collapse:collapse;table-layout:fixed">
+        <colgroup><col style="width:104px"><col style="width:86px"><col style="width:62px"><col style="width:120px"><col style="width:102px"><col style="width:200px"></colgroup>
+        <tr style="height:29px"><td ${td(0, lab)}>사고현장명</td><td colspan="5" ${td(0, 'padding:0 8px')}>${e(d.site_name)}</td></tr>
+        <tr style="height:29px"><td ${td(0, lab)}>사 고 일 시</td><td colspan="5" ${td(0, 'padding:0 8px')}>${dt
+          ? `${dt.getFullYear()}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일(${wd}) ${p2(dt.getHours())}:${p2(dt.getMinutes())}분경`
+          : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;년&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;월&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;일(&nbsp;&nbsp;&nbsp;)&nbsp;&nbsp;&nbsp;:&nbsp;&nbsp;&nbsp;분경'}</td></tr>
+        <tr style="height:29px"><td ${td(0, lab)}>작성자 직위</td><td ${td(0, 'text-align:center')}>${e(d.author_position)}</td>
+          <td ${td(0, lab)}>성 명</td><td ${td(0, 'text-align:center')}>${e(d.author_name)}</td>
+          <td ${td(0, lab)}>연 락 처</td><td ${td(0, 'text-align:center')}>${e(d.author_phone)}</td></tr>
+        <tr style="height:315px"><td colspan="6" ${td(0, 'vertical-align:top;padding:12px 28px 10px')}>
+          <div style="font-weight:800;text-decoration:underline;margin-bottom:14px;font-size:14px"><span style="letter-spacing:9px">사고내용</span> : (육하원칙에 의해 상세히 기재)</div>
+          ${sixRow('1) 언&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;제', '(일&nbsp;&nbsp;시)', when)}
+          ${sixRow('2) 어 디 서', '(장&nbsp;&nbsp;소)', ml(d.where_text))}
+          ${sixRow('3) 누&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;가', '(행위자)', ml(d.who_text))}
+          ${sixRow('4) 무 엇 을', '(원&nbsp;&nbsp;인)', ml(d.what_text))}
+          ${sixRow('5) 어 떻 게', '(&nbsp;행위&nbsp;)', ml(d.how_text))}
+          ${sixRow('6) 왜 (무엇 때문에)', '', ml(d.why_text))}
+        </td></tr>
+      </table>
+      <!-- 조치사항: 원본처럼 왼쪽 칸이 좁음 -->
+      <table style="position:absolute;left:61px;top:${235 + 29 * 3 + 315}px;width:674px;border-collapse:collapse;table-layout:fixed;border-top:none">
+        <colgroup><col style="width:71px"><col></colgroup>
+        <tr style="height:248px"><td ${td(0, 'border-top:none;text-align:center;line-height:2.6;letter-spacing:4px')}>조 치<br>사 항</td>
+          <td ${td(0, 'border-top:none;vertical-align:top;padding:10px 12px;line-height:1.65;word-break:break-all')}>${actionHtml(d.action_text)}</td></tr>
+      </table>
+      <!-- 아래: 보수업체 / 보수관리 책임자(3줄) / 보고자 / 일시 / 비고 -->
+      <table style="position:absolute;left:61px;top:${235 + 29 * 3 + 315 + 248}px;width:674px;border-collapse:collapse;table-layout:fixed;text-align:center">
+        <colgroup><col style="width:81px"><col style="width:176px"><col style="width:41px"><col style="width:41px"><col style="width:113px"><col style="width:112px"><col style="width:110px"></colgroup>
+        <tr style="height:29px"><td ${td(0, lab)}>보수업체</td><td ${td(0)}>주식회사 대솔이엘</td>
+          <td rowspan="4" ${td(0, 'line-height:1.25;font-size:12px')}>보<br>수<br>관<br>리</td><td rowspan="4" ${td(0, 'line-height:1.6;font-size:12px')}>책<br>임<br>자</td>
+          <td ${td(0, 'letter-spacing:8px')}>직책</td><td ${td(0, 'letter-spacing:8px')}>직위</td><td ${td(0, 'letter-spacing:8px')}>성명</td></tr>
+        ${mgr.map((m, i) => `<tr style="height:26px">${i === 0 ? `<td ${td(0)}></td><td ${td(0)}></td>` : (i === 1 ? `<td rowspan="5" ${td(0)}></td><td rowspan="5" ${td(0)}></td>` : '')}
+          <td ${td(0)}>${e(m.title)}</td><td ${td(0)}>${e(m.position)}</td><td ${td(0)}>${e(m.name)}</td></tr>`).join('')}
+        <tr style="height:29px"><td colspan="2" ${td(0, lab)}>보고자</td><td colspan="3" ${td(0)}>${e(d.reporter)}</td></tr>
+        <tr style="height:29px"><td colspan="2" ${td(0, lab)}>일&nbsp;&nbsp;시</td><td colspan="3" ${td(0)}>${rp
+          ? `${rp.getFullYear()}년&nbsp;&nbsp;${rp.getMonth() + 1}월&nbsp;&nbsp;${rp.getDate()}일`
+          : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;년&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;월&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;일'}</td></tr>
+        <tr style="height:29px"><td colspan="2" ${td(0, lab)}>비&nbsp;&nbsp;고</td><td colspan="3" ${td(0, 'text-align:left;padding:0 8px')}>${e(d.note)}</td></tr>
+      </table>
+    </div>`;
+  }
+
+  /* ── 📑 사고보고서 (11/30) ──
+     표 accident_reports (RLS: 직원은 자기 것만, 관리자·마스터 전체). 결재는 출력해서 종이로.
+     양식은 buildAccidentReportHTML(원본 한글 양식을 표로 다시 그림, 책임자 3줄) */
+  let _accEditId = null, _accReportId = null, _accAutoWhere = '';
+  const ACC_TYPE_COLOR = { '갇힘': '#e53e3e', '부상': '#dd6b20', '파손': '#805ad5', '민원': '#3182ce', '기타': '#718096' };
+  async function loadAccidentList() {
+    const el = document.getElementById('acc-list');
+    if (!el || !currentUser) return;
+    const isAdmin = currentRole === '관리자' || currentRole === '마스터';
+    document.getElementById('acc-scope-hint').textContent = isAdmin ? '관리자는 모든 직원의 보고서를 봅니다.' : '내가 작성한 보고서만 보입니다.';
+    el.innerHTML = '<div style="text-align:center;color:var(--tx-4);padding:24px">불러오는 중...</div>';
+    const type = document.getElementById('acc-filter-type').value;
+    const site = document.getElementById('acc-filter-site').value.trim();
+    let q = db.from('accident_reports').select('id, accident_type, site_name, elevator, occurred_at, author_username, author_name, report_id, updated_at').order('occurred_at', { ascending: false, nullsFirst: false }).limit(200);
+    if (type) q = q.eq('accident_type', type);
+    if (site) q = q.ilike('site_name', `%${site}%`);
+    const { data, error } = await q;
+    if (error) { el.innerHTML = '<div style="color:#e53e3e;padding:16px">목록 불러오기 실패: ' + escHtml(error.message) + '</div>'; return; }
+    if (!data.length) { el.innerHTML = '<div style="text-align:center;color:var(--tx-4);padding:40px">작성된 사고보고서가 없습니다.</div>'; return; }
+    el.innerHTML = data.map(a => {
+      const c = ACC_TYPE_COLOR[a.accident_type] || '#718096';
+      const when = a.occurred_at ? new Date(a.occurred_at).toLocaleString('ko-KR', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '일시 미입력';
+      return `<div onclick="openAccidentModal('${a.id}')" style="background:var(--bg-card);border:1px solid var(--br);border-left:4px solid ${c};border-radius:12px;padding:13px 14px;cursor:pointer;display:flex;align-items:center;gap:12px">
+        <span style="padding:3px 9px;border-radius:7px;font-size:11px;font-weight:800;background:${c};color:#fff;white-space:nowrap">${escHtml(a.accident_type || '기타')}</span>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:15px;font-weight:700;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(a.site_name || '현장 미입력')}${a.elevator ? ' · ' + escHtml(a.elevator) : ''}</div>
+          <div style="font-size:12px;color:var(--tx-3);margin-top:3px">${when} · 작성: ${escHtml(a.author_name || a.author_username || '-')}${a.report_id ? ' · 🔗 고장 연결' : ''}</div>
+        </div>
+        <button onclick="event.stopPropagation();printAccident('${a.id}')" style="padding:6px 11px;background:#2b6cb0;color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap">PDF</button>
+      </div>`;
+    }).join('');
+  }
+
+  function accMgrRows(list) {
+    const l = (list || []).slice(0, 3); while (l.length < 3) l.push({});
+    const f = 'width:100%;box-sizing:border-box;padding:8px 10px;border:1.5px solid var(--br-mid);border-radius:7px;font-size:13px;font-family:inherit;color:var(--tx);background:var(--bg-card);min-width:0';
+    document.getElementById('ac-mgrs').innerHTML = l.map((m, i) => `<div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:6px">
+      <input data-acm="title" placeholder="직책" value="${escHtml(m.title || '')}" style="${f}" />
+      <input data-acm="position" placeholder="직위" value="${escHtml(m.position || '')}" style="${f}" />
+      <input data-acm="name" placeholder="성명" value="${escHtml(m.name || '')}" style="${f}" /></div>`).join('');
+  }
+  function accGetMgrs() {
+    return [...document.querySelectorAll('#ac-mgrs > div')].map(r => ({
+      title: r.querySelector('[data-acm="title"]').value.trim(),
+      position: r.querySelector('[data-acm="position"]').value.trim(),
+      name: r.querySelector('[data-acm="name"]').value.trim(),
+    })).filter(m => m.title || m.position || m.name);
+  }
+  // 현장 고르면: 호기 목록 + 보수관리 책임자(그 현장 점검자) + 어디서(비어 있을 때)
+  async function accSiteChanged(presetElev, keepMgrs) {
+    const name = document.getElementById('ac-site').value.trim();
+    const sel = document.getElementById('ac-elev');
+    sel.innerHTML = '<option value="">호기 선택</option>';
+    if (!name) return;
+    const { data: site } = await db.from('managed_sites').select('id, team_id, main_inspector, sub_inspector, sub_inspector2').eq('site_name', name).maybeSingle();
+    if (!site) return;
+    const { data: elevs } = await db.from('site_elevators').select('unit_name, installation_place, assign_no').eq('site_id', site.id).order('assign_no', { nullsFirst: false });
+    (elevs || []).forEach(e => {
+      if (!e.unit_name) return;
+      const full = e.unit_name + (e.installation_place ? ' - ' + e.installation_place : '');
+      sel.innerHTML += `<option value="${escHtml(full)}" data-place="${escHtml(e.installation_place || '')}">${escHtml(full)}</option>`;
+    });
+    if (presetElev) {
+      const p = String(presetElev).trim();
+      const o = [...sel.options].find(o => o.value && (o.value === p || p.startsWith(o.value.split(' - ')[0] + ' - ') || o.dataset.place === p));
+      if (o) sel.value = o.value;
+    }
+    if (!keepMgrs) {
+      let team = null;
+      if (site.team_id) { const { data: t } = await db.from('inspection_teams').select('main_inspector, sub_inspector, sub_inspector2').eq('id', site.team_id).maybeSingle(); team = t; }
+      const src = team || site;
+      const names = [src.main_inspector, src.sub_inspector, src.sub_inspector2].map(n => (n || '').trim());
+      const valid = names.filter(Boolean);
+      let pos = {};
+      if (valid.length) { const { data: accs } = await db.from('accounts').select('username, position').in('username', valid); (accs || []).forEach(a => { pos[a.username] = a.position || ''; }); }
+      const mgrs = names.map((n, i) => n ? { title: i === 0 ? '주점검자' : '보조점검자', position: pos[n] || '', name: n } : null).filter(Boolean);
+      if (mgrs.length) accMgrRows(mgrs);
+    }
+    accElevChanged();
+  }
+  function accElevChanged() {
+    const w = document.getElementById('ac-where');
+    const site = document.getElementById('ac-site').value.trim();
+    const sel = document.getElementById('ac-elev');
+    const opt = sel.options[sel.selectedIndex];
+    const place = opt && opt.value ? (opt.dataset.place ? opt.dataset.place.replace(/^(\d+)-(\d+)$/, '$1동 $2호기') : dkElevLabel(opt.value.split(' - ')[0])) : '';
+    const auto = site ? `${site}${place ? ' ' + place : ''} 승강기에서` : '';
+    if (!w.value.trim() || w.value === _accAutoWhere) { w.value = auto; _accAutoWhere = auto; }
+  }
+
+  async function openAccidentModal(id, fromReportId) {
+    if (!currentUser) return;
+    _accEditId = id || null;
+    _accReportId = null;
+    _accAutoWhere = '';
+    if (!SITES.length) await loadSiteNames();
+    document.getElementById('ac-site-list').innerHTML = SITES.map(s => `<option value="${escHtml(s.name)}">`).join('');
+    const $ = i => document.getElementById(i);
+    ['ac-site','ac-where','ac-who','ac-what','ac-how','ac-why','ac-action','ac-note','ac-time'].forEach(i => { $(i).value = ''; });
+    ['ac-who','ac-what','ac-how','ac-why','ac-action'].forEach(i => { $(i).dataset.ph = $(i).dataset.ph || $(i).placeholder; $(i).placeholder = $(i).dataset.ph; });
+    $('ac-elev').innerHTML = '<option value="">호기 선택</option>';
+    $('acc-linked').style.display = 'none';
+    $('ac-del-btn').style.display = 'none';
+    const today = new Date().toLocaleDateString('sv');
+    if (!id) {
+      $('acc-modal-title').textContent = '📑 사고보고서 작성';
+      $('ac-type').value = '갇힘';
+      $('ac-date').value = today; $('ac-time').value = '';
+      $('ac-a-pos').value = currentUser.position || '';
+      $('ac-a-name').value = currentUser.username || '';
+      $('ac-a-phone').value = currentUser.phone || '';
+      $('ac-reporter').value = currentUser.username || '';
+      $('ac-rdate').value = today;
+      accMgrRows([]);
+      if (fromReportId) await accFillFromReport(fromReportId);
+    } else {
+      $('acc-modal-title').textContent = '📑 사고보고서 수정';
+      const { data: a, error } = await db.from('accident_reports').select('*').eq('id', id).single();
+      if (error || !a) { showToast('❌ 불러오기 실패'); return; }
+      _accReportId = a.report_id || null;
+      $('ac-type').value = a.accident_type || '기타';
+      if (a.occurred_at) { const d = new Date(a.occurred_at); $('ac-date').value = d.toLocaleDateString('sv'); $('ac-time').value = d.toTimeString().slice(0, 5); } else { $('ac-date').value = ''; }
+      $('ac-site').value = a.site_name || '';
+      $('ac-a-pos').value = a.author_position || ''; $('ac-a-name').value = a.author_name || ''; $('ac-a-phone').value = a.author_phone || '';
+      $('ac-where').value = a.where_text || ''; $('ac-who').value = a.who_text || ''; $('ac-what').value = a.what_text || '';
+      $('ac-how').value = a.how_text || ''; $('ac-why').value = a.why_text || ''; $('ac-action').value = a.action_text || '';
+      $('ac-reporter').value = a.reporter || ''; $('ac-rdate').value = a.report_date || ''; $('ac-note').value = a.note || '';
+      accMgrRows(a.managers || []);
+      await accSiteChanged(a.elevator, true);
+      $('ac-where').value = a.where_text || '';
+      if (a.report_id) { $('acc-linked').style.display = ''; $('acc-linked').textContent = '🔗 고장 기록과 연결된 보고서입니다 (접수번호 ' + a.report_id + ')'; }
+      const canDel = currentRole === '관리자' || currentRole === '마스터' || a.author_username === currentUser.username;
+      $('ac-del-btn').style.display = canDel ? '' : 'none';
+    }
+    $('acc-modal').style.display = 'block';
+    document.body.style.overflow = 'hidden';
+    $('acc-modal').scrollTop = 0;
+  }
+  // 고장 기록에서 미리 채우기 (언제·어디서·현장·호기·조치사항 첫 줄, 신고·처리 내용은 회색 참고 글씨)
+  async function accFillFromReport(reportId) {
+    const { data: r } = await db.from('reports').select('*').eq('id', reportId).maybeSingle();
+    if (!r) return;
+    const $ = i => document.getElementById(i);
+    _accReportId = String(r.id);
+    $('acc-linked').style.display = ''; $('acc-linked').textContent = '🔗 고장 기록에서 불러왔어요 (접수번호 ' + r.id + ')';
+    $('ac-type').value = r.type === '갇힘정지' ? '갇힘' : '기타';
+    if (r.created_at) { const d = new Date(r.created_at); $('ac-date').value = d.toLocaleDateString('sv'); $('ac-time').value = d.toTimeString().slice(0, 5); }
+    $('ac-site').value = r.building || '';
+    await accSiteChanged(r.elevator);
+    const desc = (r.description || '').trim(), done = (r.completion_content || r.completion_detail || '').trim();
+    if (r.phone) $('ac-who').placeholder = '신고자 연락처: ' + r.phone + ' (인원·관계를 적어 주세요)';
+    if (desc) { $('ac-what').placeholder = '신고 내용: ' + desc; $('ac-how').placeholder = '신고 내용: ' + desc; }
+    if (done) $('ac-why').placeholder = '처리 내용: ' + done;
+    const t = iso => iso ? new Date(iso).toTimeString().slice(0, 5) : '';
+    let handlerPhone = '';
+    if (r.completion_handler) { const { data: h } = await db.from('accounts').select('phone').eq('username', r.completion_handler).maybeSingle(); handlerPhone = h?.phone || ''; }
+    const lines = [];
+    const parts = [r.arrival_at ? `${t(r.arrival_at)} 도착` : '', r.rescue_at ? `${t(r.rescue_at)} 구출${r.rescue_handler ? '(' + r.rescue_handler + ')' : ''}` : '', r.completion_at ? `${t(r.completion_at)} 수리완료` : ''].filter(Boolean);
+    if (parts.length || r.completion_handler) lines.push('- ' + (parts.length ? '접수일 ' + parts.join(', ') : '') + (r.completion_handler ? ` (담당 ${r.completion_handler}${handlerPhone ? ' : ' + handlerPhone : ''})` : ''));
+    if (done) lines.push('- 처리 내용: ' + done.replace(/\s*\n\s*/g, ' / '));
+    $('ac-action').value = lines.join('\n');
+  }
+  function closeAccidentModal() {
+    document.getElementById('acc-modal').style.display = 'none';
+    document.body.style.overflow = '';
+  }
+  function accCollect() {
+    const $ = i => document.getElementById(i);
+    const dt = $('ac-date').value ? new Date($('ac-date').value + 'T' + ($('ac-time').value || '00:00')).toISOString() : null;
+    const v = i => $(i).value.trim() || null;
+    return {
+      report_id: _accReportId, accident_type: $('ac-type').value, site_name: v('ac-site'), elevator: $('ac-elev').value || null,
+      occurred_at: dt, author_position: v('ac-a-pos'), author_name: v('ac-a-name'), author_phone: v('ac-a-phone'),
+      where_text: v('ac-where'), who_text: v('ac-who'), what_text: v('ac-what'), how_text: v('ac-how'), why_text: v('ac-why'),
+      action_text: $('ac-action').value.replace(/\s+$/, '') || null, managers: accGetMgrs(),
+      reporter: v('ac-reporter'), report_date: $('ac-rdate').value || null, note: v('ac-note'), updated_at: new Date().toISOString(),
+    };
+  }
+  async function saveAccident(withPdf) {
+    const d = accCollect();
+    if (!d.site_name) { alert('사고현장명을 입력해 주세요.'); return; }
+    if (!d.occurred_at) { alert('사고일시를 입력해 주세요.'); return; }
+    let id = _accEditId;
+    if (id) {
+      const { error } = await db.from('accident_reports').update(d).eq('id', id);
+      if (error) { showToast('❌ 저장 실패: ' + error.message); return; }
+    } else {
+      const { data, error } = await db.from('accident_reports').insert({ ...d, author_username: currentUser.username }).select('id').single();
+      if (error) { showToast('❌ 저장 실패: ' + error.message); return; }
+      id = data.id; _accEditId = id;
+    }
+    showToast('✅ 사고보고서를 저장했습니다.');
+    closeAccidentModal();
+    if (document.getElementById('page-accident')?.classList.contains('active')) loadAccidentList();
+    if (typeof updateBell === 'function') updateBell();
+    if (withPdf) printAccident(id);
+  }
+  async function deleteAccident() {
+    if (!_accEditId || !confirm('이 사고보고서를 삭제할까요? 되돌릴 수 없습니다.')) return;
+    const { error } = await db.from('accident_reports').delete().eq('id', _accEditId);
+    if (error) { showToast('❌ 삭제 실패: ' + error.message); return; }
+    showToast('🗑 삭제했습니다.');
+    closeAccidentModal();
+    loadAccidentList();
+  }
+  async function printAccident(id) {
+    const { data: a, error } = await db.from('accident_reports').select('*').eq('id', id).single();
+    if (error || !a) { showToast('❌ 불러오기 실패'); return; }
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;left:-9999px;top:0;z-index:-999;';
+    wrap.innerHTML = buildAccidentReportHTML(a);
+    document.body.appendChild(wrap);
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;color:white;font-size:18px;font-weight:700;font-family:inherit';
+    overlay.textContent = '⏳ PDF 만드는 중...';
+    document.body.appendChild(overlay);
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const y = window.scrollY;
+    try {
+      const canvas = await html2canvas(wrap.firstElementChild, { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: 794, windowHeight: 1123, scrollX: 0, scrollY: 0 });
+      window.scrollTo(0, y);
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, 297);
+      const d = a.occurred_at ? new Date(a.occurred_at).toLocaleDateString('sv') : '';
+      pdf.save(`사고보고서_${(a.site_name || '현장').replace(/[\\/:*?"<>|]/g, '')}_${d}.pdf`);
+    } catch (e) { showToast('❌ PDF 만들기 실패: ' + (e.message || e)); }
+    finally { document.body.removeChild(wrap); document.body.removeChild(overlay); }
   }
 
   /* ── 📝 고장 → 서비스다켓 자동 생성 (11/30) ──
@@ -5485,7 +5882,8 @@
     document.getElementById('tab-duty-btn').style.display = (isAdmin || isStaff) ? 'flex' : 'none';
     document.getElementById('tab-jungong-btn').style.display = (isAdmin || isStaff) ? 'flex' : 'none';
     document.getElementById('tab-gongsa-btn').style.display = (isAdmin || isStaff) ? 'flex' : 'none';
-    document.getElementById('tab-docket-btn').style.display = currentRole === '마스터' ? 'flex' : 'none';
+    document.getElementById('tab-docket-btn').style.display = 'flex';   // 서비스다켓 전 직원 (11/30 — 원래 마스터만)
+    document.getElementById('tab-accident-btn').style.display = 'flex';   // 사고보고서는 전 직원 (목록은 RLS로 본인 것만 / 관리자 전체)
     // 홈 그리드 아이콘 표시
     const giDuty = document.getElementById('home-gi-duty');
     const giMgmt = document.getElementById('home-gi-mgmt');
@@ -5494,7 +5892,7 @@
     if (giMgmt) giMgmt.style.display = (isAdmin || isStaff) ? 'flex' : 'none';
     if (giJungong) giJungong.style.display = (isAdmin || isStaff) ? 'flex' : 'none';
     const giDocket = document.getElementById('home-gi-docket');
-    if (giDocket) giDocket.style.display = currentRole === '마스터' ? 'flex' : 'none';
+    if (giDocket) giDocket.style.display = (isAdmin || isStaff) ? 'flex' : 'none';   // 11/30 전 직원
     const giInspCal = document.getElementById('home-gi-insp-calendar');
     if (giInspCal) giInspCal.style.display = (isAdmin || isStaff) ? 'flex' : 'none';
     const giCallLogs = document.getElementById('home-gi-call-logs');
