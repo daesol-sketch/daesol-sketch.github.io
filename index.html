@@ -1750,7 +1750,6 @@
       <tr><td><strong>📋 준공계</strong></td><td>준공계 PDF 작성</td></tr>
       <tr><td><strong>📸 공사팀 사진철</strong></td><td>준공 사진 엑셀 작성</td></tr>
       <tr><td><strong>📞 전화 기록</strong></td><td>회사로 온 전화 기록 · 바로 신고 접수</td></tr>
-      <tr><td><strong>🔔 알림 테스트</strong></td><td>내 폰에 알림이 잘 오는지 확인</td></tr>
     </table>
     <div class="mn-tip">메뉴는 화면 우측 상단 <strong>☰</strong> 버튼 또는 홈 화면의 <strong>빠른 메뉴</strong>에서 열 수 있습니다. 왼쪽 위 <strong>DAESOL</strong> 글자를 누르면 홈으로 돌아갑니다.</div>
   </div>
@@ -1861,17 +1860,6 @@
         <li>설정 → 알림 → <strong>대솔이엘</strong>(또는 Safari) → <strong>알림 허용</strong> 켜기</li>
       </ul>
       <div class="mn-tip">⚠️ iOS 16.4 이상에서만 알림을 지원합니다.</div>
-    </div>
-
-    <div class="mn-card">
-      <h3>🔔 알림 테스트 — 내 폰에 알림이 잘 오는지 확인하기</h3>
-      <ul class="mn-steps">
-        <li>☰ 메뉴 → <strong>알림 테스트</strong></li>
-        <li><strong>1분 후 / 3분 후 / 5분 후</strong> 중 하나를 누릅니다. (제대로 확인하려면 <strong>5분</strong> 권장)</li>
-        <li>버튼을 누른 뒤 <strong>앱을 닫고 화면을 끄세요.</strong></li>
-        <li>정한 시간이 지나 알림이 오면 정상입니다. 앱을 다시 열면 <strong>내 최근 결과</strong>에 도착 여부와 걸린 시간이 표시됩니다.</li>
-      </ul>
-      <div class="mn-tip">알림이 안 오면 위의 배터리·알림 설정을 다시 확인하고 테스트해 보세요.</div>
     </div>
 
     <div class="mn-card">
@@ -2202,7 +2190,7 @@
         <li>브라우저 알림이 <strong>허용</strong>인지 확인</li>
         <li>안드로이드: 크롬 배터리 <strong>"제한 없음"</strong> 확인 / 아이폰: <strong>홈 화면 아이콘</strong>으로 실행했는지 확인</li>
         <li>로그아웃 후 다시 로그인하고 알림 허용</li>
-        <li><strong>🔔 알림 테스트</strong>로 정상인지 확인</li>
+        <li>그래도 안 오면 관리자에게 알려 주세요.</li>
       </ul>
     </div>
 
@@ -2378,7 +2366,7 @@
     <div class="mn-card">
       <h3>🔔 직원 알림 점검</h3>
       <ul class="mn-steps">
-        <li>☰ 메뉴 → <strong>알림 테스트</strong> 아래 <strong>👥 직원별 현황</strong>에서 직원마다 알림이 잘 도착했는지 볼 수 있습니다.</li>
+        <li>☰ 메뉴 → <strong>알림 테스트</strong>(<strong>마스터만</strong> 보임) 아래 <strong>👥 직원별 현황</strong>에서 직원마다 알림이 잘 도착했는지 볼 수 있습니다.</li>
         <li>테스트를 안 한 직원이 위쪽에 표시됩니다.</li>
       </ul>
     </div>
@@ -3508,7 +3496,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.25-7';
+  const APP_VERSION = '2026.11.27-1';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -5146,7 +5134,7 @@
     document.getElementById('tab-call-logs-btn').style.display = 'flex';
     document.getElementById('tab-contracts-btn').style.display = isAdmin ? 'flex' : 'none';
     document.getElementById('tab-stats-btn').style.display = isAdmin ? 'flex' : 'none';
-    document.getElementById('tab-push-test-btn').style.display = 'flex';   // 알림 테스트는 전 직원
+    document.getElementById('tab-push-test-btn').style.display = currentRole === '마스터' ? 'flex' : 'none';   // 알림 테스트는 마스터만 (11/27 숨김 — 직원 사용 없음)
     document.getElementById('tab-manual-btn').style.display = 'flex';      // 사용 설명서는 전 직원 (관리자용 탭은 관리자·마스터만)
     document.getElementById('mn-tab-admin-btn').style.display = isAdmin ? '' : 'none';
     const cBtns = document.getElementById('contracts-upload-btns');
