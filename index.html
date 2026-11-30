@@ -674,6 +674,9 @@
       <button class="home-grid-item" onclick="switchTab('docket')" id="home-gi-docket" style="display:none">
         <span class="gi-icon">📝</span><span class="gi-label">서비스다켓</span>
       </button>
+      <button class="home-grid-item" onclick="switchTab('accident')" id="home-gi-accident" style="display:none">
+        <span class="gi-icon">📑</span><span class="gi-label">사고보고서</span>
+      </button>
       <button class="home-grid-item" onclick="switchTab('call-logs')" id="home-gi-call-logs" style="display:none">
         <span class="gi-icon">📞</span><span class="gi-label">전화 기록</span>
       </button>
@@ -1368,7 +1371,9 @@
           <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">6) 왜 (무엇 때문에)</label><textarea id="ac-why" rows="2" placeholder="예: 마그네틱테이프 청소, 카도어 점검 (에러코드 …)" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);resize:vertical"></textarea></div>
         </div>
       </div>
-      <div style="margin-bottom:12px"><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">🛠 조치사항 <span style="font-weight:400;color:var(--tx-4)">— "- "가 자동으로 붙어요. 엔터를 누르면 다음 줄에도 붙어요</span></label>
+      <div style="margin-bottom:12px"><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">🛠 조치사항 <span style="font-weight:400;color:var(--tx-4)">— "- "가 자동으로 붙어요. 엔터를 누르면 다음 줄에도 붙어요</span>
+          <button type="button" onclick="const x=document.getElementById('ac-action-ex');x.style.display=x.style.display==='none'?'':'none'" style="margin-left:6px;padding:2px 8px;font-size:11px;font-weight:700;border:1px solid var(--br-mid);border-radius:10px;background:var(--bg-high);color:var(--tx-2);cursor:pointer;font-family:inherit">📋 작성 예시 보기</button></label>
+        <div id="ac-action-ex" style="display:none;font-size:12px;line-height:1.6;color:var(--tx-3);background:var(--bg-high);border:1px dashed var(--br-mid);border-radius:8px;padding:8px 10px;margin-bottom:6px"><b>예시 (문산 동문아파트)</b> — 시간 순서로, 누가·언제·무엇을 했는지와 이용자 응대까지 자세히<br>- 갇힘이 아닌 덜컹거린 후 운행으로 접수되었고 도착 시 정상운행 중으로 승객 갇힘 인지 불가, 익일(25일) 10:00경 관리실 관리부장과 통화로 인지함<br>- 접수일 21:10 도착, 21:50 수리완료 (당직자 박진원 : 010-4181-8308)<br>- 이용자와 통화(25일 14시): 오전에 아이는 괜찮다 하여 엄마만 병원 진료했으나, 오후에 아이도 통증을 호소하여 병원 검사를 받겠다 함<br>- 불편을 드려 죄송하다, 보험사에 사고접수를 하겠다, 치료 잘 받으시라 안내 후 통화 종료</div>
         <textarea id="ac-action" rows="7" onfocus="accActionFocus(this)" onblur="accActionBlur(this)" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);resize:vertical;line-height:1.6"></textarea></div>
       <div style="background:var(--bg-high);border-radius:10px;padding:12px;margin-bottom:12px">
         <div style="font-size:13px;font-weight:700;color:var(--tx-3);margin-bottom:8px">👷 보수관리 책임자 <span style="font-weight:400;font-size:12px;color:var(--tx-4)">(현장을 고르면 점검자로 채워져요)</span></div>
@@ -3659,7 +3664,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.30-34';
+  const APP_VERSION = '2026.11.30-39';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -4645,7 +4650,9 @@
         <tr style="height:46px"><td ${td(45)}></td><td ${td(45)}></td><td ${td(45)}></td><td ${td(45)}></td><td ${td(45)}></td><td ${td(45)}></td><td ${td(45)}></td></tr>
       </table>
       <!-- 본문 -->
-      <table style="position:absolute;left:61px;top:235px;width:674px;border-collapse:collapse;table-layout:fixed">
+      <!-- 본문~아래칸은 흐름 배치: 내용이 길면 칸이 늘어나고 아래가 밀림. 한 장 넘으면 accFitPage가 글씨를 줄임 (11/30) -->
+      <div class="acc-flow" style="position:absolute;left:61px;top:235px;width:674px">
+      <table style="width:674px;border-collapse:collapse;table-layout:fixed">
         <colgroup><col style="width:104px"><col style="width:86px"><col style="width:62px"><col style="width:120px"><col style="width:102px"><col style="width:200px"></colgroup>
         <tr style="height:29px"><td ${td(0, lab)}>사고현장명</td><td colspan="5" ${td(0, 'padding:0 8px')}>${e(d.site_name)}</td></tr>
         <tr style="height:29px"><td ${td(0, lab)}>사 고 일 시</td><td colspan="5" ${td(0, 'padding:0 8px')}>${dt
@@ -4654,7 +4661,7 @@
         <tr style="height:29px"><td ${td(0, lab)}>작성자 직위</td><td ${td(0, 'text-align:center')}>${e(d.author_position)}</td>
           <td ${td(0, lab)}>성 명</td><td ${td(0, 'text-align:center')}>${e(d.author_name)}</td>
           <td ${td(0, lab)}>연 락 처</td><td ${td(0, 'text-align:center')}>${e(d.author_phone)}</td></tr>
-        <tr style="height:315px"><td colspan="6" ${td(0, 'vertical-align:top;padding:12px 28px 10px')}>
+        <tr style="height:315px"><td colspan="6" ${td(0, 'vertical-align:top;padding:12px 28px 10px;font-size:var(--accfs,13px)')}>
           <div style="font-weight:800;text-decoration:underline;margin-bottom:14px;font-size:14px"><span style="letter-spacing:9px">사고내용</span> : (육하원칙에 의해 상세히 기재)</div>
           ${sixRow('1) 언&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;제', '(일&nbsp;&nbsp;시)', when)}
           ${sixRow('2) 어 디 서', '(장&nbsp;&nbsp;소)', ml(d.where_text))}
@@ -4665,13 +4672,13 @@
         </td></tr>
       </table>
       <!-- 조치사항: 원본처럼 왼쪽 칸이 좁음 -->
-      <table style="position:absolute;left:61px;top:${235 + 29 * 3 + 315}px;width:674px;border-collapse:collapse;table-layout:fixed;border-top:none">
+      <table style="width:674px;border-collapse:collapse;table-layout:fixed;border-top:none">
         <colgroup><col style="width:71px"><col></colgroup>
         <tr style="height:248px"><td ${td(0, 'border-top:none;text-align:center;line-height:2.6;letter-spacing:4px')}>조 치<br>사 항</td>
-          <td ${td(0, 'border-top:none;vertical-align:top;padding:10px 12px;line-height:1.65;word-break:break-all')}>${actionHtml(d.action_text)}</td></tr>
+          <td ${td(0, 'border-top:none;vertical-align:top;padding:10px 12px;line-height:1.65;word-break:break-all;font-size:var(--accfs,13px)')}>${actionHtml(d.action_text)}</td></tr>
       </table>
       <!-- 아래: 보수업체 / 보수관리 책임자(3줄) / 보고자 / 일시 / 비고 -->
-      <table style="position:absolute;left:61px;top:${235 + 29 * 3 + 315 + 248}px;width:674px;border-collapse:collapse;table-layout:fixed;text-align:center">
+      <table style="width:674px;border-collapse:collapse;table-layout:fixed;text-align:center;border-top:none">
         <colgroup><col style="width:81px"><col style="width:176px"><col style="width:41px"><col style="width:41px"><col style="width:113px"><col style="width:112px"><col style="width:110px"></colgroup>
         <tr style="height:29px"><td ${td(0, lab)}>보수업체</td><td ${td(0)}>주식회사 대솔이엘</td>
           <td rowspan="4" ${td(0, 'line-height:1.25;font-size:12px')}>보<br>수<br>관<br>리</td><td rowspan="4" ${td(0, 'line-height:1.6;font-size:12px')}>책<br>임<br>자</td>
@@ -4684,9 +4691,20 @@
           : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;년&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;월&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;일'}</td></tr>
         <tr style="height:29px"><td colspan="2" ${td(0, lab)}>비&nbsp;&nbsp;고</td><td colspan="3" ${td(0, 'text-align:left;padding:0 8px')}>${e(d.note)}</td></tr>
       </table>
+      </div>
     </div>`;
   }
 
+  // 사고보고서 한 장(A4 1123px)에 맞추기: 넘치면 사고내용·조치사항 글씨를 13px → 8px까지 줄임 (11/30)
+  function accFitPage(pageEl) {
+    if (!pageEl) return;
+    const flow = pageEl.querySelector('.acc-flow');
+    if (!flow) return;
+    for (let fs = 13; fs >= 8; fs -= 0.5) {
+      pageEl.style.setProperty('--accfs', fs + 'px');
+      if (flow.offsetTop + flow.offsetHeight <= 1100) break;
+    }
+  }
   /* ── 📑 사고보고서 (11/30) ──
      표 accident_reports (RLS: 직원은 자기 것만, 관리자·마스터 전체). 결재는 출력해서 종이로.
      양식은 buildAccidentReportHTML(원본 한글 양식을 표로 다시 그림, 책임자 3줄) */
@@ -4945,7 +4963,7 @@
     const parts = [r.arrival_at ? `${t(r.arrival_at)} 도착` : '', r.rescue_at ? `${t(r.rescue_at)} 구출${r.rescue_handler ? '(' + r.rescue_handler + ')' : ''}` : '', r.completion_at ? `${t(r.completion_at)} 수리완료` : ''].filter(Boolean);
     if (parts.length || r.completion_handler) lines.push('- ' + (parts.length ? '접수일 ' + parts.join(', ') : '') + (r.completion_handler ? ` (담당 ${r.completion_handler}${handlerPhone ? ' : ' + handlerPhone : ''})` : ''));
     if (done) lines.push('- 처리 내용: ' + done.replace(/\s*\n\s*/g, ' / '));
-    $('ac-action').value = lines.join('\n');
+    $('ac-action').value = '';   // 조치사항은 고장을 연결해도 비워 둠 — 직접 상세히 쓰게 (11/30 사용자). 회색 예시 글씨만 보임
   }
   // 📑 미리보기 (다켓처럼: 위에 편집·PDF 저장·닫기) — 11/30
   async function previewAccident(id) {
@@ -4970,7 +4988,10 @@
           <button onclick="closeAccidentPreview()" style="${bs};background:#e53e3e">✕ 닫기</button>
         </div>
       </div>
-      <div style="margin:16px auto;box-shadow:0 4px 32px rgba(0,0,0,0.5);zoom:${sc}">${buildAccidentReportHTML(a)}</div>`;
+      <div id="acc-pv-page" style="margin:16px auto;box-shadow:0 4px 32px rgba(0,0,0,0.5)">${buildAccidentReportHTML(a)}</div>`;
+    const pv = document.getElementById('acc-pv-page');
+    accFitPage(pv.firstElementChild);   // 줌 걸기 전에 크기 재서 맞춤
+    pv.style.zoom = sc;
     document.body.style.overflow = 'hidden';
   }
   function closeAccidentPreview() {
@@ -5060,6 +5081,7 @@
     wrap.style.cssText = 'position:fixed;left:-9999px;top:0;z-index:-999;';
     wrap.innerHTML = buildAccidentReportHTML(a);
     document.body.appendChild(wrap);
+    accFitPage(wrap.firstElementChild);
     const overlay = document.createElement('div');
     overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;color:white;font-size:18px;font-weight:700;font-family:inherit';
     overlay.textContent = '⏳ PDF 만드는 중...';
@@ -6079,6 +6101,8 @@
     if (giJungong) giJungong.style.display = (isAdmin || isStaff) ? 'flex' : 'none';
     const giDocket = document.getElementById('home-gi-docket');
     if (giDocket) giDocket.style.display = (isAdmin || isStaff) ? 'flex' : 'none';   // 11/30 전 직원
+    const giAcc = document.getElementById('home-gi-accident');
+    if (giAcc) giAcc.style.display = (isAdmin || isStaff) ? 'flex' : 'none';   // 📑 사고보고서 전 직원 (11/30)
     const giInspCal = document.getElementById('home-gi-insp-calendar');
     if (giInspCal) giInspCal.style.display = (isAdmin || isStaff) ? 'flex' : 'none';
     const giCallLogs = document.getElementById('home-gi-call-logs');
