@@ -2749,7 +2749,7 @@
           <option>대솔FM</option>
         </select>
       </div>
-      <div>
+      <div style="display:none"><!-- 계약일자 입력칸 숨김(11/30 사용자) — 값은 유지, 비어 있으면 저장 시 계약시작으로 채움 -->
         <label style="font-size:12px;font-weight:700;color:#4a5568;display:block;margin-bottom:4px">계약일자</label>
         <div style="display:flex;gap:0;position:relative">
           <input type="text" class="modal-input normal" id="mgmt-contract-date" placeholder="20260409" maxlength="10" style="margin-bottom:0;border-radius:8px 0 0 8px!important;flex:1" oninput="autoFormatDate(this)" onkeydown="mgmtEnterNext(event,this)" />
@@ -3496,7 +3496,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.27-1';
+  const APP_VERSION = '2026.11.30-1';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -6950,7 +6950,7 @@
       ...(m.search_keywords ? [['🔑 검색 키워드', m.search_keywords]] : []),
       ...(m.site_type ? [['현장유형', m.site_type]] : []),
       ['계약구분', m.contract_type], ['점검조', inspTeamById(m.team_id)?.name || (m.main_inspector ? '미지정' : '')], ['점검자', inspectorText(m)],
-      ['계약일자', m.contract_date], ['계약시작', m.contract_start], ['계약만료', m.contract_end],
+      ['계약시작', m.contract_start], ['계약만료', m.contract_end],   // 계약일자는 11/30 사용자 요청으로 상세에서 뺌
       ['현장전화', m.site_phone], ['현장연락처2', m.site_phone2],
       ['담당자 메일', m.manager_email],
       ['팩스', m.fax], ['승강기 소재지', m.elevator_address],
@@ -8243,7 +8243,7 @@
   }
 
   const MGMT_FIELD_ORDER = [
-    'mgmt-name','mgmt-elevator-address','mgmt-site-type','mgmt-contract-type','mgmt-contract-date','mgmt-contract-start','mgmt-contract-end',
+    'mgmt-name','mgmt-elevator-address','mgmt-site-type','mgmt-contract-type','mgmt-contract-start','mgmt-contract-end',
     'mgmt-insp-team','mgmt-site-phone','mgmt-site-phone2',
     'mgmt-fax','mgmt-manager-email','mgmt-notes'
   ];
@@ -8418,7 +8418,7 @@
       search_keywords:   document.getElementById('mgmt-keywords').value.trim() || null,
       site_type:         document.getElementById('mgmt-site-type').value || null,
       contract_type:     ctype || null,
-      contract_date:     document.getElementById('mgmt-contract-date').value || null,
+      contract_date:     document.getElementById('mgmt-contract-date').value || document.getElementById('mgmt-contract-start').value.trim() || null,   // 입력칸 숨김 → 비면 계약시작으로
       contract_start:    document.getElementById('mgmt-contract-start').value.trim() || null,
       contract_end:      document.getElementById('mgmt-contract-end').value.trim() || null,
       ...inspTeamPayload('mgmt'),
