@@ -296,6 +296,19 @@
     body.light-mode .home-grid-item { background: #f8fbff; border-color: #93c5fd; box-shadow: 0 2px 8px rgba(59,130,246,0.06); }
     body.light-mode .home-grid-item:hover { background: #eff6ff; box-shadow: 0 4px 12px rgba(59,130,246,0.12); }
     .home-user-name { font-size: 22px; font-weight: 700; margin-bottom: 4px; color: var(--tx); }
+    /* 🔔 확인할 알림 (11/30) */
+    .bell-row { display: flex; align-items: center; gap: 8px; }
+    .bell-btn { position: relative; background: none; border: none; font-size: 21px; line-height: 1; cursor: pointer; padding: 2px 4px; opacity: .45; filter: grayscale(1); transition: opacity .2s; }
+    .bell-btn.on { opacity: 1; filter: none; animation: bellShake 1.6s ease-in-out 2; }
+    .bell-badge { position: absolute; top: -6px; right: -8px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #e53e3e; color: #fff; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; font-family: inherit; }
+    @keyframes bellShake { 0%,100% { transform: rotate(0) } 10%,30% { transform: rotate(-14deg) } 20%,40% { transform: rotate(14deg) } 50% { transform: rotate(0) } }
+    .bell-item { display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; margin-bottom: 7px; border: 1px solid var(--br); border-left: 4px solid var(--bc, #3182ce); border-radius: 9px; background: var(--bg-high); cursor: pointer; }
+    .bell-item:active { opacity: .7; }
+    .bell-item.read { opacity: .55; background: transparent; }
+    .bell-item.read .bi-t { font-weight: 500; }
+    .bell-item .bi-ico { font-size: 20px; flex-shrink: 0; line-height: 1.2; }
+    .bell-item .bi-t { font-size: 14px; font-weight: 700; color: var(--tx); word-break: keep-all; }
+    .bell-item .bi-s { font-size: 12px; color: var(--tx-3); margin-top: 2px; word-break: keep-all; }
     .home-daesol-title { font-family: 'Bebas Neue', 'Arial Black', sans-serif; font-size: 52px; letter-spacing: 6px; color: var(--tx-head); margin-bottom: 8px; }
     .home-user-team { font-size: 14px; color: var(--tx-2); margin-bottom: 24px; }
     .home-stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -517,7 +530,7 @@
 <div id="side-drawer">
   <div class="drawer-top">
     <div class="drawer-profile-info">
-      <div class="drawer-name" id="drawer-name">-</div>
+      <div class="bell-row"><div class="drawer-name" id="drawer-name">-</div><button type="button" class="bell-btn" onclick="event.stopPropagation();openBell()" title="확인할 알림">🔔<span class="bell-badge" style="display:none">0</span></button></div>
       <div class="drawer-team" id="drawer-team">-</div>
     </div>
     <button class="drawer-close" onclick="closeNavMenu()">✕</button>
@@ -595,7 +608,7 @@
       </button>
       <div class="home-greeting">안녕하세요 <span id="home-greeting-name"></span>님 <span style="font-size:22px">👋</span></div>
       <div class="home-sub-greeting" style="font-size:13px;color:#f6ad55;margin-bottom:16px">안전이 최우선, 오늘도 화이팅!</div>
-      <div class="home-user-name" id="home-user-name">-</div>
+      <div class="bell-row"><div class="home-user-name" id="home-user-name">-</div><button type="button" class="bell-btn" onclick="event.stopPropagation();openBell()" title="확인할 알림">🔔<span class="bell-badge" style="display:none">0</span></button></div>
       <div class="home-user-team" id="home-user-team">-</div>
       <div class="home-stats-row">
         <div class="home-stat-box">
@@ -1306,6 +1319,16 @@
         </div>
       </div>
 
+      <!-- 체크항목 -->
+      <div style="display:flex;gap:20px;margin-bottom:16px;flex-wrap:wrap">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--tx)">
+          <input type="checkbox" id="dk-trapped" onchange="dkTrappedChange()" style="width:16px;height:16px;cursor:pointer"> 승객 갇힘
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--tx)">
+          <input type="checkbox" id="dk-normal-on-arrival" style="width:16px;height:16px;cursor:pointer"> 도착 시 정상 운행
+        </label>
+      </div>
+
       <!-- 시간 정보 -->
       <div style="background:var(--bg-high);border-radius:10px;padding:14px;margin-bottom:16px">
         <div style="font-size:13px;font-weight:700;color:var(--tx-3);margin-bottom:12px">⏱ 시간 정보</div>
@@ -1355,7 +1378,7 @@
               <input type="time" id="dk-arr-time" class="time-input-pc" style="width:120px;flex-shrink:0;padding:8px 10px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;background:var(--bg-card);color:var(--tx)" />
             </div>
           </div>
-          <div><label style="font-size:12px;font-weight:600;color:var(--tx-3);display:block;margin-bottom:5px">구출일시 (갇힘시)</label>
+          <div id="dk-resc-row" style="display:none"><label style="font-size:12px;font-weight:600;color:var(--tx-3);display:block;margin-bottom:5px">🆘 구출일시</label>
             <div class="rdm-datetime-row" style="display:flex;gap:8px">
               <div class="rdm-date-wrap" style="position:relative;display:flex;flex-shrink:0">
                 <input type="text" id="dk-resc-date" placeholder="2026-04-29" maxlength="10" oninput="autoFormatDate(this)" style="padding:8px 10px;border:1.5px solid var(--br-mid);border-radius:8px 0 0 8px;font-size:13px;font-family:inherit;width:140px;color:var(--tx);background:var(--bg-card)" />
@@ -1386,16 +1409,6 @@
             </div>
           </div>
         </div>
-      </div>
-
-      <!-- 체크항목 -->
-      <div style="display:flex;gap:20px;margin-bottom:16px;flex-wrap:wrap">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--tx)">
-          <input type="checkbox" id="dk-trapped" style="width:16px;height:16px;cursor:pointer"> 승객 갇힘
-        </label>
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--tx)">
-          <input type="checkbox" id="dk-normal-on-arrival" style="width:16px;height:16px;cursor:pointer"> 도착 시 정상 운행
-        </label>
       </div>
 
       <!-- 고장 내용 -->
@@ -2925,6 +2938,18 @@
 </div>
 
 <!-- 다가오는 검사 팝업 (로그인 시 하루 1번) -->
+<!-- 🔔 확인할 알림 목록 (11/30) -->
+<div class="modal-overlay" id="bell-modal" style="display:none;z-index:1001" onclick="if(event.target===this)closeBell()">
+  <div class="modal-box" style="width:460px;max-width:calc(100vw - 24px);text-align:left;max-height:82vh;display:flex;flex-direction:column;padding:18px 16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+      <h3 style="margin:0;font-size:17px;font-weight:800;color:var(--tx)">🔔 확인할 알림</h3>
+      <button onclick="closeBell()" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--tx-3)">✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--tx-3);margin-bottom:10px">누르면 해당 화면으로 이동합니다. 확인한 알림은 아래 '지난 알림'에 30일 동안 남아요.</div>
+    <div id="bell-list" style="overflow-y:auto;flex:1"></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="insp-upcoming-modal" style="display:none;z-index:999">
   <div class="modal-box" style="width:480px;max-width:calc(100vw - 32px);text-align:left;padding:0;display:flex;flex-direction:column;max-height:88vh">
     <div style="padding:22px 22px 10px;flex-shrink:0">
@@ -3521,7 +3546,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.30-3';
+  const APP_VERSION = '2026.11.30-9';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -4012,6 +4037,7 @@
     const myProcEl = document.getElementById('home-stat-myproc');
     if (myProcEl) myProcEl.textContent = myProcCount ?? 0;
     updateShareBadge();
+    updateBell();
     const badge = document.getElementById('home-fault-badge');
     if (badge) {
       if (unhandledCount > 0) { badge.textContent = unhandledCount; badge.style.display = ''; }
@@ -4408,6 +4434,16 @@
       const rescueTimeVal = document.getElementById('rdm-rescue-time').value;
       update.rescue_handler = document.getElementById('rdm-rescue-handler').value || null;
       update.rescue_at = (rescueDateVal && rescueTimeVal) ? new Date(rescueDateVal + 'T' + rescueTimeVal).toISOString() : null;
+      // 갇힘정지는 구출 정보 없이 완료 못 함 (11/30) — 구출자 필수, '해당없음'이 아니면 구출시간도 필수
+      if (status === '완료') {
+        const need = !update.rescue_handler ? '구출자' : (update.rescue_handler !== '해당없음' && !update.rescue_at ? '구출시간' : '');
+        if (need) {
+          showToast('🆘 갇힘정지는 ' + need + '을(를) 입력해야 완료할 수 있습니다.');
+          const el = document.getElementById(need === '구출자' ? 'rdm-rescue-handler' : 'rdm-rescue-date');
+          if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.style.borderColor = '#e53e3e'; setTimeout(() => el.style.borderColor = '', 3000); }
+          btn.disabled = false; btn.textContent = '저장'; return;
+        }
+      }
     }
     if (status === '처리중' && currentReport?.status !== '처리중') {
       update.confirmed_at = new Date().toISOString();
@@ -4670,6 +4706,160 @@
     loadReports().then(renderList);
   }
 
+  /* ── 🔔 확인할 알림 (11/30) ──
+     ① 📥 공유받은 고장(미확인) → 누르면 확인 처리 + 고장 상세
+     ② 🚨 내가 처리중인데 8시간 넘게 완료 안 한 고장 → 누르면 고장 상세 (완료해야 사라짐)
+     ③ 🗓️ 우리 조 검사 7일 이내 → 누르면 그날 검사일정 + 확인 기록(app_bell_reads)
+     (나중에: 갇힘정지 사고보고서 미작성 알림 추가 예정) */
+  let _bellItems = [], _bellTimer = null, _bellBusy = false, _bellCleaned = false;
+  const BELL_KEEP_DAYS = 30;   // 읽은 알림도 30일까지 '지난 알림'으로 남김 (11/30)
+  async function loadBellItems() {
+    if (!currentUser) return [];
+    const me = currentUser.username;
+    const items = [];
+    const today = new Date().toLocaleDateString('sv');
+    const from30 = new Date(Date.parse(today) - BELL_KEEP_DAYS * 86400000).toISOString().slice(0, 10);
+    const end7 = new Date(Date.parse(today) + 7 * 86400000).toISOString().slice(0, 10);
+    const since = new Date(Date.now() - BELL_KEEP_DAYS * 86400000).toISOString();
+    const threshold = new Date(Date.now() - 8 * 3600 * 1000).toISOString();
+    if (!_bellCleaned) {   // 오래된 내 확인 기록 정리 (60일 지난 것)
+      _bellCleaned = true;
+      db.from('app_bell_reads').delete().eq('username', me).lt('read_at', new Date(Date.now() - 60 * 86400000).toISOString()).then(() => {});
+    }
+    const [shRes, fbRes, fbDoneRes, rdRes, schRes, tmRes] = await Promise.all([
+      db.from('report_shares').select('id, report_id, sender, memo, created_at, read_at').eq('recipient', me).gte('created_at', since).order('created_at', { ascending: false }).limit(100),
+      db.from('reports').select('id, building, elevator, confirmed_at').eq('status', '처리중').eq('completion_handler', me).not('confirmed_at', 'is', null).lt('confirmed_at', threshold).order('confirmed_at'),
+      db.from('reports').select('id, building, elevator, confirmed_at, completion_at').eq('status', '완료').eq('completion_handler', me).not('confirmed_at', 'is', null).gte('completion_at', since).limit(300),
+      db.from('app_bell_reads').select('kind, ref_key, read_at').eq('username', me),
+      db.from('inspection_schedules').select('elevator_number, inspection_date, arrival_time, inspection_type, building_name, unit_name, installation_place').gte('inspection_date', from30).lte('inspection_date', end7).order('inspection_date'),
+      db.from('inspection_teams').select('id, name, main_inspector, sub_inspector, sub_inspector2'),
+    ]);
+    // ① 공유 (확인한 것은 지난 알림)
+    const shares = shRes.data || [];
+    if (shares.length) {
+      const ids = [...new Set(shares.map(x => x.report_id))];
+      const { data: reps } = await db.from('reports').select('id, building, elevator').in('id', ids);
+      const rById = {}; (reps || []).forEach(r => { rById[r.id] = r; });
+      shares.forEach(x => {
+        const r = rById[x.report_id] || {};
+        items.push({ kind: 'share', id: x.id, report_id: x.report_id, ico: '📥', color: '#3182ce', read: !!x.read_at,
+          sortAt: x.created_at,
+          title: `${r.building || '고장'} ${r.elevator || ''}`.trim(),
+          sub: `${x.sender}님이 공유 · ${fmtBellTime(x.created_at)}${x.memo ? ' · ' + x.memo : ''}${x.read_at ? ' · 확인함' : ''}` });
+      });
+    }
+    // ② 처리 마무리 안 한 고장 (완료되면 '✅ 완료됨'으로 지난 알림)
+    (fbRes.data || []).forEach(r => {
+      const h = Math.floor((Date.now() - new Date(r.confirmed_at)) / 3600000);
+      items.push({ kind: 'feedback', report_id: r.id, ico: '🚨', color: '#e53e3e', read: false, sortAt: r.confirmed_at,
+        title: `${r.building || ''} ${r.elevator || ''}`.trim(),
+        sub: `처리중 ${h}시간째 · 처리 내용을 입력하고 완료해 주세요` });
+    });
+    (fbDoneRes.data || []).filter(r => new Date(r.completion_at) - new Date(r.confirmed_at) > 8 * 3600000).forEach(r => {
+      items.push({ kind: 'feedback', report_id: r.id, ico: '🚨', color: '#e53e3e', read: true, sortAt: r.completion_at,
+        title: `${r.building || ''} ${r.elevator || ''}`.trim(),
+        sub: `✅ 완료됨 · ${fmtBellTime(r.completion_at)}` });
+    });
+    // ③ 우리 조 검사 (7일 이내는 새 알림, 누른 것·지난 검사는 검사일로부터 30일까지 지난 알림)
+    const sch = schRes.data || [];
+    const myTeams = (tmRes.data || []).filter(t => [t.main_inspector, t.sub_inspector, t.sub_inspector2].some(n => (n || '').trim() === me));
+    if (sch.length && myTeams.length) {
+      const nos = [...new Set(sch.map(r => r.elevator_number))];
+      const elevs = [];
+      for (let i = 0; i < nos.length; i += 300) {   // URL 길이 때문에 나눠서
+        const { data } = await db.from('site_elevators').select('site_id, elevator_number').in('elevator_number', nos.slice(i, i + 300));
+        elevs.push(...(data || []));
+      }
+      const siteByNo = {}; elevs.forEach(e => { siteByNo[e.elevator_number] = e.site_id; });
+      const myTeamIds = new Set(myTeams.map(t => t.id));
+      const { data: sites } = await db.from('managed_sites').select('id, site_name, team_id').in('team_id', [...myTeamIds]);
+      const siteById = {}; (sites || []).forEach(x => { siteById[x.id] = x; });
+      const mine = sch.map(r => ({ ...r, site: siteById[siteByNo[r.elevator_number]] || null }))
+        .filter(r => r.site)
+        .sort((a, b) => a.inspection_date.localeCompare(b.inspection_date) || (a.arrival_time || '99').localeCompare(b.arrival_time || '99'));
+      const readAt = {};
+      (rdRes.data || []).filter(x => x.kind === 'insp').forEach(x => { readAt[x.ref_key] = x.read_at; });
+      _inspGroupRows(mine).forEach(g => {
+        const key = g.date + '|' + (g.time || '') + '|' + g.name;
+        const past = g.date < today;
+        const read = past || !!readAt[key];
+        const types = [...new Set(g.units.map(u => u.inspection_type).filter(Boolean))].join('·');
+        const b = _inspBadge(g.date);
+        items.push({ kind: 'insp', key, date: g.date, ico: '🗓️', color: past ? 'var(--tx-4)' : b.color, read,
+          sortAt: read ? (readAt[key] || g.date + 'T00:00:00') : g.date,
+          title: `${g.name} ${g.units.length}대${types ? ' · ' + types : ''}`,
+          sub: `${past ? '지난 검사' : b.text} · ${_inspDateLabel(g.date, g.time)}${readAt[key] ? ' · 확인함' : ''}` });
+      });
+    }
+    return items;
+  }
+  function fmtBellTime(iso) {
+    const d = new Date(iso);
+    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+  async function updateBell() {
+    if (!currentUser || _bellBusy) return;
+    _bellBusy = true;
+    try { _bellItems = await loadBellItems(); } catch (e) { console.warn('알림 불러오기 실패:', e); }
+    finally { _bellBusy = false; }
+    const n = _bellItems.filter(x => !x.read).length;
+    document.querySelectorAll('.bell-btn').forEach(b => {
+      const badge = b.querySelector('.bell-badge');
+      badge.textContent = n > 99 ? '99+' : n;
+      badge.style.display = n ? '' : 'none';
+      const was = b.classList.contains('on');
+      b.classList.toggle('on', n > 0);
+      if (n > 0 && !was) { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
+    });
+    if (document.getElementById('bell-modal').style.display === 'flex') renderBell();
+    if (!_bellTimer) _bellTimer = setInterval(() => { if (currentUser && document.visibilityState === 'visible') updateBell(); }, 5 * 60 * 1000);
+  }
+  function bellItemHtml(it, i) {
+    return `<div class="bell-item${it.read ? ' read' : ''}" style="--bc:${it.read ? 'var(--br-mid)' : it.color}" onclick="bellClick(${i})"><div class="bi-ico">${it.ico}</div><div style="flex:1;min-width:0"><div class="bi-t">${escHtml(it.title)}</div><div class="bi-s">${escHtml(it.sub)}</div></div><div style="color:var(--tx-4);font-size:16px;align-self:center">›</div></div>`;
+  }
+  function renderBell() {
+    const el = document.getElementById('bell-list');
+    const all = _bellItems.map((it, i) => ({ it, i }));
+    const unread = all.filter(x => !x.it.read), read = all.filter(x => x.it.read);
+    const sec = (kind, label) => {
+      const list = unread.filter(x => x.it.kind === kind);
+      if (!list.length) return '';
+      return `<div style="font-size:12px;font-weight:800;color:var(--tx-2);margin:10px 2px 6px">${label} <span style="color:#e53e3e">${list.length}</span></div>` + list.map(({ it, i }) => bellItemHtml(it, i)).join('');
+    };
+    let html = unread.length
+      ? sec('feedback', '🚨 마무리 안 한 고장') + sec('share', '📥 공유받은 고장') + sec('insp', '🗓️ 우리 조 검사 (7일 이내)')
+      : '<div style="text-align:center;color:var(--tx-4);padding:22px 0;font-size:14px">새 알림이 없습니다 👍</div>';
+    if (read.length) {
+      read.sort((a, b) => String(b.it.sortAt).localeCompare(String(a.it.sortAt)));
+      html += `<div style="font-size:12px;font-weight:800;color:var(--tx-3);margin:16px 2px 6px;padding-top:12px;border-top:1px dashed var(--br-mid)">지난 알림 <span style="font-weight:400">(${BELL_KEEP_DAYS}일 보관)</span></div>` + read.map(({ it, i }) => bellItemHtml(it, i)).join('');
+    }
+    el.innerHTML = html;
+  }
+  async function openBell() {
+    closeNavMenu();
+    document.getElementById('bell-modal').style.display = 'flex';
+    if (!_bellItems.length) document.getElementById('bell-list').innerHTML = '<div style="text-align:center;color:var(--tx-4);padding:30px 0">불러오는 중...</div>';
+    else renderBell();
+    await updateBell();
+    renderBell();
+  }
+  function closeBell() { document.getElementById('bell-modal').style.display = 'none'; }
+  async function bellClick(i) {
+    const it = _bellItems[i];
+    if (!it) return;
+    closeBell();
+    if (it.kind === 'share') {
+      if (!it.read) { await db.from('report_shares').update({ read_at: new Date().toISOString() }).eq('id', it.id).is('read_at', null); updateShareBadge(); }
+      showReportDetail(it.report_id);
+    } else if (it.kind === 'feedback') {
+      showReportDetail(it.report_id);
+    } else if (it.kind === 'insp') {
+      if (!it.read) await db.from('app_bell_reads').insert({ username: currentUser.username, kind: 'insp', ref_key: it.key });
+      goInspDate(it.date);
+    }
+    updateBell();
+  }
+
   // 홈 "공유받은 고장 (미확인)" 숫자
   async function updateShareBadge() {
     const el = document.getElementById('home-stat-share');
@@ -4747,6 +4937,7 @@
     if (error) { showToast('❌ 확인 실패: ' + error.message); return; }
     showToast('✅ 확인했습니다. 📦 보관함으로 옮겼습니다.');
     updateShareBadge();
+    updateBell();
     showShareInbox(shareInboxTab);
   }
   function openShareReport(i) {
@@ -9991,6 +10182,9 @@
     const siteEl = document.getElementById('dk-site');
     siteEl.value = ''; siteEl.style.borderColor = ''; dkSiteClose();
     _dkOrigSite = '';
+    _dkAuto = {};
+    document.getElementById('dk-fault-area').placeholder = DK_PH.area;
+    document.getElementById('dk-fault-cause').placeholder = DK_PH.cause;
 
     const inspEl = document.getElementById('dk-inspector');
     inspEl.innerHTML = '<option value="">선택</option>' + _docketStaffList.map(s => {
@@ -10013,7 +10207,9 @@
        'dk-occ-min','dk-recv-min','dk-arr-min','dk-resc-min','dk-comp-min'].forEach(id => refreshCselBtn(id));
       ['dk-fault-area','dk-repair','dk-customer-name','dk-customer-phone','dk-approval-date'].forEach(i => { const el = document.getElementById(i); if (el) el.value = ''; });
       const fc = document.getElementById('dk-fault-cause'); if (fc) fc.value = '';
+
       document.getElementById('dk-trapped').checked = false;
+      dkTrappedChange();
       document.getElementById('dk-normal-on-arrival').checked = false;
       document.getElementById('dk-work-maint').checked = false;
       docketWorkDetails = [];
@@ -10043,6 +10239,7 @@
       document.getElementById('dk-fault-cause').value = d.fault_cause || '';
       document.getElementById('dk-repair').value = d.repair_content || '';
       document.getElementById('dk-trapped').checked = !!d.passenger_trapped;
+      dkTrappedChange(true);
       document.getElementById('dk-normal-on-arrival').checked = !!d.normal_on_arrival;
       document.getElementById('dk-work-maint').checked = !!d.work_type_maint;
       document.getElementById('dk-approval-date').value = d.approval_date || '';
@@ -10136,11 +10333,37 @@
     if (selectedId) reportEl.value = selectedId;
   }
 
+  // 🆘 승객 갇힘 체크할 때만 구출일시 보임 (11/30). keep=true면 값 유지(불러오기·신고건 연결)
+  function dkTrappedChange(keep) {
+    const on = document.getElementById('dk-trapped').checked;
+    document.getElementById('dk-resc-row').style.display = on ? '' : 'none';
+    if (!on && !keep) {
+      ['date','time','hour','min'].forEach(x => { const el = document.getElementById('dk-resc-' + x); if (el) el.value = ''; });
+      const pk = document.getElementById('dk-resc-date-picker'); if (pk) pk.value = '';
+      ['dk-resc-hour','dk-resc-min'].forEach(id => { try { refreshCselBtn(id); } catch (e) {} });
+    }
+  }
+  const DK_PH = { area: '예: 도어 장치, 제어반...', cause: '고장 원인 입력...' };
+  let _dkAuto = {};   // 신고건에서 자동으로 넣은 값 (다른 신고건 고르면 이 값만 바꿔 줌)
   async function onDocketReportChange() {
     const reportId = document.getElementById('dk-report').value;
     if (!reportId) return;
-    const { data: r } = await db.from('reports').select('building, elevator, created_at, arrival_at, completion_at, rescue_at, completion_handler').eq('id', reportId).single();
+    const { data: r } = await db.from('reports').select('building, elevator, type, description, completion_content, completion_detail, parts_replaced, created_at, arrival_at, completion_at, rescue_at, completion_handler').eq('id', reportId).single();
     if (!r) return;
+    // 고장 내용 (11/30): 수리내용←처리 내용 자동 입력. 고장부위·원인은 증상과 달라서 비워 두고
+    // 회색 안내 글씨(placeholder)로 고장 유형·신고 내용만 참고로 보여 줌 (PDF엔 안 찍힘).
+    // 직원이 직접 고친 칸은 덮어쓰지 않음(비어 있거나 전에 자동으로 넣은 값일 때만)
+    const autoSet = (id, val) => {
+      const el = document.getElementById(id);
+      if (!el || !val) return;
+      if (!el.value.trim() || el.value === _dkAuto[id]) { el.value = val; _dkAuto[id] = val; }
+    };
+    const desc = (r.description || '').replace(/\/?\s*0\d{1,2}-?\d{3,4}-?\d{4}/g, '').trim();
+    document.getElementById('dk-fault-area').placeholder = r.type ? '고장 유형: ' + r.type : DK_PH.area;
+    document.getElementById('dk-fault-cause').placeholder = desc ? '신고 내용: ' + desc : DK_PH.cause;
+    autoSet('dk-repair', (r.completion_content || r.completion_detail || '').trim());
+    if (r.type === '갇힘정지') { document.getElementById('dk-trapped').checked = true; dkTrappedChange(true); }
+    if (r.parts_replaced && !document.getElementById('dk-work-parts').checked) setDocketPartsChange(true, false);
     document.getElementById('dk-site').value = r.building || '';
     await onDocketSiteChange(r.elevator);   // 호기 선택은 여기서 맞춰 줌
     if (r.created_at) setDocketDateTime('dk-occ',  r.created_at);
@@ -10378,7 +10601,7 @@
       occurred_at: toISO('dk-occ'),
       received_at: toISO('dk-recv'),
       arrived_at: toISO('dk-arr'),
-      rescued_at: toISO('dk-resc'),
+      rescued_at: document.getElementById('dk-trapped').checked ? toISO('dk-resc') : null,   // 갇힘 아니면 구출일시 저장 안 함
       completed_at: toISO('dk-comp'),
       approval_date: document.getElementById('dk-work-parts').checked ? (document.getElementById('dk-approval-date').value || null) : null,
       work_type_maint: document.getElementById('dk-work-maint').checked,
