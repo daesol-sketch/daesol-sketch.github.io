@@ -49,3 +49,12 @@ returns setof text language sql stable security definer set search_path = public
 $$;
 revoke all on function public.acc_reports_exist(text[]) from public, anon;
 grant execute on function public.acc_reports_exist(text[]) to authenticated;
+-- 11/30 권한 변경: 사고보고서 편집 = 마스터·작성자, 삭제 = 마스터만 (보기는 그대로: 본인 or 관리자·마스터)
+create or replace function public.acc_is_master() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from accounts a where a.id::text = split_part(auth.email(), '@', 1) and a.role = '마스터')
+$$;
+revoke all on function public.acc_is_master() from anon;
+drop policy if exists acc_update on public.accident_reports;
+drop policy if exists acc_delete on public.accident_reports;
+create policy acc_update on public.accident_reports for update to authenticated using (author_username = public.acc_me() or public.acc_is_master()) with check (true);
+create policy acc_delete on public.accident_reports for delete to authenticated using (public.acc_is_master());

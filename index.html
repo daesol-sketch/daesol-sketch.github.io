@@ -1387,7 +1387,6 @@
       <div id="acc-actions" style="display:flex;gap:8px;flex-wrap:wrap">
         <button id="ac-del-btn" onclick="deleteAccident()" style="display:none;padding:12px 14px;background:none;border:1.5px solid #e53e3e;color:#e53e3e;border-radius:8px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">삭제</button>
         <button onclick="saveAccident(false)" style="flex:1;padding:12px;background:var(--btn-bg);color:var(--btn-tx);border:none;border-radius:8px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer">💾 저장</button>
-        <button onclick="saveAccident(true)" style="flex:1;padding:12px;background:#2b6cb0;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer">📄 저장 + PDF</button>
       </div>
     </div>
   </div>
@@ -1634,7 +1633,6 @@
       <!-- 저장/PDF 버튼 -->
       <div id="dk-actions" style="display:flex;gap:10px">
         <button id="dk-save-btn" onclick="saveDocket()" style="flex:1;padding:13px;background:var(--btn-bg);color:var(--btn-tx);border:none;border-radius:8px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer">💾 저장</button>
-        <button id="dk-pdf-btn" onclick="saveDocket(true)" style="flex:1;padding:13px;background:#2b6cb0;color:white;border:none;border-radius:8px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer">📄 저장 + PDF</button>
       </div>
     </div>
   </div>
@@ -3664,7 +3662,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.30-39';
+  const APP_VERSION = '2026.11.30-40';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -4737,7 +4735,8 @@
     el.innerHTML = data.map(a => {
       const c = ACC_TYPE_COLOR[a.accident_type] || '#718096';
       const when = a.occurred_at ? new Date(a.occurred_at).toLocaleString('ko-KR', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '일시 미입력';
-      const canEdit = isAdmin || a.author_username === currentUser.username;
+      const canEdit = currentRole === '마스터' || a.author_username === currentUser.username;   // 11/30 사용자: 편집 = 마스터·작성자
+      const canDelete = currentRole === '마스터';   // 삭제 = 마스터만
       const bs = 'padding:6px 11px;color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap';
       return `<div onclick="previewAccident('${a.id}')" style="background:var(--bg-card);border:1px solid var(--br);border-left:4px solid ${c};border-radius:12px;padding:13px 14px;cursor:pointer;display:flex;align-items:center;gap:10px">
         <span style="padding:3px 9px;border-radius:7px;font-size:11px;font-weight:800;background:${c};color:#fff;white-space:nowrap">${escHtml(a.accident_type || '기타')}</span>
@@ -4745,8 +4744,8 @@
           <div style="font-size:15px;font-weight:700;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(a.site_name || '현장 미입력')}${a.elevator ? ' · ' + escHtml(a.elevator) : ''}</div>
           <div style="font-size:12px;color:var(--tx-3);margin-top:3px">${when} · 작성: ${escHtml(a.author_name || a.author_username || '-')}${a.report_id ? ' · 🔗 고장 연결' : ''}</div>
         </div>
-        ${canEdit ? `<button onclick="event.stopPropagation();openAccidentModal('${a.id}')" style="${bs};background:#4a5568">편집</button>
-        <button onclick="event.stopPropagation();deleteAccidentById('${a.id}')" style="${bs};background:#e53e3e">삭제</button>` : ''}
+        ${canEdit ? `<button onclick="event.stopPropagation();openAccidentModal('${a.id}')" style="${bs};background:#4a5568">편집</button>` : ''}
+        ${canDelete ? `<button onclick="event.stopPropagation();deleteAccidentById('${a.id}')" style="${bs};background:#e53e3e">삭제</button>` : ''}
       </div>`;
     }).join('');
   }
@@ -4850,7 +4849,7 @@
       await accSiteChanged(a.elevator, true);
       $('ac-where').value = a.where_text || '';
       if (a.report_id) { $('acc-linked').style.display = ''; $('acc-linked').textContent = '🔗 고장 기록과 연결된 보고서입니다 (접수번호 ' + a.report_id + ')'; }
-      const canDel = currentRole === '관리자' || currentRole === '마스터' || a.author_username === currentUser.username;
+      const canDel = currentRole === '마스터';   // 삭제는 마스터만 (11/30)
       $('ac-del-btn').style.display = canDel ? '' : 'none';
     }
     await accLoadReports();
@@ -4933,7 +4932,7 @@
     const box = `margin-top:10px;padding:12px 14px;border-radius:10px;border:1.5px solid ${trap ? '#feb2b2' : '#cbd5e0'};background:${trap ? '#fff5f5' : '#f7fafc'};display:flex;align-items:center;gap:10px;flex-wrap:wrap`;
     const btn = (label, fn, bg) => `<button type="button" onclick="${fn}" style="padding:8px 14px;background:${bg};color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer">${label}</button>`;
     if (ac) {
-      el.innerHTML = `<div style="${box}"><div style="flex:1;min-width:160px;font-size:13px;color:#2d3748"><b>📑 사고보고서</b> · <span style="color:#38a169;font-weight:700">✅ 작성됨</span></div>${btn('보고서 열기', `closeModal('report-detail-modal');openAccidentModal('${ac.id}')`, '#4a5568')}</div>`;
+      el.innerHTML = `<div style="${box}"><div style="flex:1;min-width:160px;font-size:13px;color:#2d3748"><b>📑 사고보고서</b> · <span style="color:#38a169;font-weight:700">✅ 작성됨</span></div>${btn('보고서 보기', `closeModal('report-detail-modal');previewAccident('${ac.id}')`, '#4a5568')}</div>`;
     } else {
       el.innerHTML = `<div style="${box}"><div style="flex:1;min-width:160px;font-size:13px;color:${trap ? '#c53030' : '#2d3748'}"><b>📑 사고보고서</b> ${trap ? '· <b>갇힘정지 — 사고보고서를 작성해 주세요</b>' : '<span style="color:#718096">(필요할 때만)</span>'}</div>${btn('📑 사고보고서 작성', `closeModal('report-detail-modal');openAccidentModal(null,'${escHtml(String(r.id))}')`, trap ? '#c53030' : '#4a5568')}</div>`;
     }
@@ -4969,7 +4968,7 @@
   async function previewAccident(id) {
     const { data: a, error } = await db.from('accident_reports').select('*').eq('id', id).single();
     if (error || !a) { showToast('❌ 불러오기 실패'); return; }
-    const canEdit = currentRole === '관리자' || currentRole === '마스터' || a.author_username === currentUser?.username;
+    const canEdit = currentRole === '마스터' || a.author_username === currentUser?.username;   // 편집 = 마스터·작성자 (11/30)
     let ov = document.getElementById('acc-preview-overlay');
     if (!ov) {
       ov = document.createElement('div');
@@ -5107,7 +5106,7 @@
     const el = document.getElementById('rdm-docket-section');
     if (!el) return;
     el.innerHTML = '';
-    const { data } = await db.from('service_dockets').select('id, customer_signature, type').eq('report_id', String(r.id)).order('created_at', { ascending: false }).limit(1);
+    const { data } = await db.from('service_dockets').select('id, customer_signature, type, created_by').eq('report_id', String(r.id)).order('created_at', { ascending: false }).limit(1);
     if (shareReport?.id !== r.id) return;
     const dk = data && data[0];
     const box = 'margin-top:14px;padding:12px 14px;border-radius:10px;border:1.5px solid #9ae6b4;background:#f0fff4';
@@ -5115,7 +5114,9 @@
       const signed = !!dk.customer_signature;
       el.innerHTML = `<div style="${box};display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <div style="flex:1;min-width:160px;font-size:13px;color:#22543d"><b>📝 서비스다켓</b> (${escHtml(dk.type || '')}) · ${signed ? '<span style="color:#2f855a;font-weight:700">✅ 서명 완료</span>' : '<span style="color:#c53030;font-weight:700">✍️ 서명 전</span>'}</div>
-        <button type="button" onclick="closeModal('report-detail-modal');openDocketModal('${dk.id}')" style="padding:8px 14px;background:#2f855a;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer">${signed ? '다켓 열기' : '✍️ 다켓 열고 서명 받기'}</button></div>`;
+        ${(currentRole === '마스터' || dk.created_by === currentUser?.username)
+          ? `<button type="button" onclick="closeModal('report-detail-modal');openDocketModal('${dk.id}')" style="padding:8px 14px;background:#2f855a;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer">${signed ? '다켓 열기' : '✍️ 다켓 열고 서명 받기'}</button>`
+          : `<button type="button" onclick="closeModal('report-detail-modal');previewDocket('${dk.id}')" style="padding:8px 14px;background:#4a5568;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer">다켓 보기</button>`}</div>`;   // 편집은 마스터·만든 사람만 (11/30)
       return;
     }
     if (r.status === '완료') {
@@ -10834,7 +10835,7 @@
       document.body.appendChild(overlay);
     }
 
-    const canEditDk = currentRole === '마스터' || (currentUser && (d.created_by === currentUser.username || d.inspector === currentUser.username));   // 11/30 목록과 같은 기준
+    const canEditDk = currentRole === '마스터' || (currentUser && d.created_by === currentUser.username);   // 11/30 목록과 같은 기준 (마스터·만든 사람)
     const editBtnHtml = canEditDk
       ? `<button onclick="closeDocketPreview();openDocketModal('${id}')" style="padding:8px 20px;background:#4a5568;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">편집</button>`
       : '';
@@ -10886,7 +10887,7 @@
     listEl.innerHTML = data.map(d => {
       const dateStr = d.completed_at ? new Date(d.completed_at).toLocaleDateString('ko-KR') : (d.created_at ? new Date(d.created_at).toLocaleDateString('ko-KR') : '-');
       const typeBadge = d.type === 'TKE' ? 'background:#2b6cb0;color:#fff' : 'background:#276749;color:#fff';
-      const canEdit = currentRole === '마스터' || (currentUser && (d.created_by === currentUser.username || d.inspector === currentUser.username));   // 11/30: 자동 생성 다켓은 본인이 서명 받아야 해서
+      const canEdit = currentRole === '마스터' || (currentUser && d.created_by === currentUser.username);   // 11/30 사용자: 편집 = 마스터·만든 사람, 삭제 = 마스터
       const editBtn = canEdit ? `<button onclick="event.stopPropagation();openDocketModal('${d.id}')" style="padding:5px 12px;background:#4a5568;color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap">편집</button>` : '';
       const delBtn = currentRole === '마스터' ? `<button onclick="event.stopPropagation();deleteDocket('${d.id}')" style="padding:5px 12px;background:#e53e3e;color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap">삭제</button>` : '';
       return `<div onclick="previewDocket('${d.id}')" style="background:var(--bg-card);border:1px solid var(--br);border-radius:12px;padding:16px 18px;cursor:pointer;display:flex;align-items:center;gap:14px;transition:border-color 0.2s" onmouseover="this.style.borderColor='var(--br-hi)'" onmouseout="this.style.borderColor='var(--br)'">
@@ -11475,6 +11476,7 @@
     let docketId = _docketCurrentId;
     let saveError;
     if (docketId) {
+      delete payload.created_by;   // 수정할 때 '만든 사람'이 편집한 사람으로 바뀌지 않게 (편집 권한 기준이라서) — 11/30
       const { error } = await db.from('service_dockets').update(payload).eq('id', docketId);
       saveError = error;
     } else {
