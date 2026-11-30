@@ -3568,7 +3568,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.30-28';
+  const APP_VERSION = '2026.11.30-29';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -10659,6 +10659,16 @@
     }
   }
 
+  // PDF 칸에 글자 맞추기 (11/30): 한 줄에 들어가면 그대로(최대 maxFs), 좁으면 글씨 줄이고(10px까지),
+  // 그래도 안 되면 두 줄(띄어쓰기 없어도 아무 데서나 나눔). 한글 1칸, 영문·숫자·공백 0.55칸으로 계산
+  function pdfFit(text, w, h, maxFs) {
+    const t = String(text || '');
+    const len = [...t].reduce((a, c) => a + (/[ -~]/.test(c) ? 0.55 : 1), 0) || 1;
+    const one = Math.floor((w - 8) / len);
+    if (one >= 10 || h < 20) return `font-size:${Math.max(8, Math.min(maxFs, one))}px;white-space:nowrap;`;
+    const two = Math.max(7, Math.min(maxFs, Math.floor(2 * (w - 8) / len), Math.floor(h / 2.15)));
+    return `font-size:${two}px;white-space:normal;word-break:break-all;line-height:1.05;`;
+  }
   // PDF 접수호기 칸이 좁아서 "5 소방구조/장애인용" → "5호기" (용도는 뺌) — 11/30
   function dkElevLabel(e) {
     const t = (e || '').trim();
@@ -10916,11 +10926,7 @@
       const fs = 'font-size:13px;';
       // 품명: 품명 칸(179~349) 왼쪽 정렬(6px 띄움, 사용자 결정). 길면 글씨를 줄이고(최소 10px), 그래도 길면 두 줄 (11/30)
       const nm = p.name || '';
-      const nmLen = [...nm].reduce((a, c) => a + (/[ -~]/.test(c) ? 0.55 : 1), 0);   // 영문·숫자·공백은 반 칸
-      const nmFit = Math.floor(152 / Math.max(nmLen, 1));
-      const nmStyle = nmFit >= 10
-        ? `font-size:${Math.min(13, nmFit)}px;padding-left:6px;white-space:nowrap`
-        : `font-size:${Math.max(8, Math.min(10, Math.floor(316 / Math.max(nmLen, 1))))}px;padding-left:6px;line-height:1.05;white-space:normal;word-break:keep-all`;
+      const nmStyle = pdfFit(nm, 158, 22, 13) + 'padding-left:6px';
       partsHtml += field(53, t, 124, 22, esc(p.part_no||''), fs + 'justify-content:center')
         + field(182, t, 164, 22, esc(nm), nmStyle)
         + field(350, t, 105, 22, esc(p.spec||''), fs + 'justify-content:center')
@@ -10944,8 +10950,8 @@
       + field(346, 237,  28, 20, chk(d.passenger_trapped===false), 'justify-content:center;font-size:16px;font-weight:900')
       + field(633, 237,  28, 20, chk(d.normal_on_arrival===true),  'justify-content:center;font-size:16px;font-weight:900')
       + field(665, 237,  28, 20, chk(d.normal_on_arrival===false), 'justify-content:center;font-size:16px;font-weight:900')
-      + field(228, 266, 565, 22, esc(d.fault_area||''))
-      + field(228, 290, 565, 22, esc(d.fault_cause||''))
+      + field(228, 266, 565, 22, esc(d.fault_area||''), pdfFit(d.fault_area, 555, 22, 15))
+      + field(228, 290, 565, 22, esc(d.fault_cause||''), pdfFit(d.fault_cause, 555, 22, 15))
       + field(204, 335, 565, 40, esc(d.repair_content||''), 'align-items:flex-start;padding-top:3px;white-space:pre-wrap;font-size:13px')
       + field(147, 362,  30, 22, fmtHour(d.completed_at), 'justify-content:center')
       + field(181, 362,  30, 22, fmtMin(d.completed_at),  'justify-content:center')
@@ -11014,11 +11020,7 @@
       const fs = 'font-size:14px;';
       // 품명: 왼쪽 정렬(6px 띄움), 길면 글씨 축소(최소 10px) → 그래도 길면 두 줄 (TKE와 같은 방식)
       const nm = p.name || '';
-      const nmLen = [...nm].reduce((a, c) => a + (/[ -~]/.test(c) ? 0.55 : 1), 0);
-      const nmFit = Math.floor(208 / Math.max(nmLen, 1));
-      const nmStyle = nmFit >= 10
-        ? `font-size:${Math.min(14, nmFit)}px;padding-left:6px;white-space:nowrap`
-        : `font-size:${Math.max(8, Math.min(11, Math.floor(420 / Math.max(nmLen, 1))))}px;padding-left:6px;line-height:1.05;white-space:normal;word-break:keep-all`;
+      const nmStyle = pdfFit(nm, 217, 25, 14) + 'padding-left:6px';
       partsHtml += field(62,  t,  70, 25, esc(p.dong_ho||''), fs + 'justify-content:center')
         + field(135, t, 223, 25, esc(nm), nmStyle)
         + field(361, t,  66, 25, esc(p.spec||''), fs + 'justify-content:center')
@@ -11040,11 +11042,12 @@
       + field(464, 219,  28, 29, chk(d.passenger_trapped===false), 'justify-content:center;font-size:16px;font-weight:900')
       + field(676, 222,  40, 29, fmtHour(d.rescued_at), 'justify-content:center')
       + field(699, 222,  40, 29, fmtMin(d.rescued_at),  'justify-content:center')
-      + field(155, 254, 200, 25, esc(d.fault_area))
+      + field(155, 254, 200, 25, esc(d.fault_area), pdfFit(d.fault_area, 200, 25, 15))
       + field(605, 250,  28, 25, chk(d.normal_on_arrival===true),  'justify-content:center;font-size:16px;font-weight:900')
       + field(656, 250,  28, 25, chk(d.normal_on_arrival===false), 'justify-content:center;font-size:16px;font-weight:900')
-      + field(155, 282, 590, 25, esc(d.fault_cause))
-      + field(155, 311, 420, 25, esc(d.repair_content), 'align-items:flex-start;padding-top:3px;white-space:pre-wrap;font-size:15px')
+      + field(155, 282, 590, 25, esc(d.fault_cause), pdfFit(d.fault_cause, 590, 25, 15))
+      + (() => { const rc = (d.repair_content || '').replace(/\s*\n\s*/g, ' / ');   // 칸이 한 줄이라 줄바꿈은 ' / '로
+          return field(155, 311, 420, 25, esc(rc), pdfFit(rc, 420, 25, 15)); })()
       + field(684, 311,  25, 25, fmtHour(d.completed_at), 'justify-content:center')
       + field(706, 311,  25, 25, fmtMin(d.completed_at),  'justify-content:center')
       + field(225, 347,  28, 22, chk(d.work_type_parts===true && d.parts_free===false), 'justify-content:center;font-size:16px;font-weight:900')
