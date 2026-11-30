@@ -3568,7 +3568,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.30-20';
+  const APP_VERSION = '2026.11.30-22';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -10452,7 +10452,7 @@
     const reportEl = document.getElementById('dk-report');
     // 최근 7일 신고만 (11/30 사용자) — 수정 중인 다켓에 연결된 옛 신고는 목록에 따로 넣어 줌(안 그러면 저장 때 연결이 풀림)
     const since7 = new Date(Date.now() - 7 * 86400000).toISOString();
-    const { data: recent } = await db.from('reports').select('id, building, elevator, type, parts_replaced, created_at').in('status', ['완료', '처리중']).gte('created_at', since7).order('created_at', { ascending: false }).limit(300);
+    const { data: recent } = await db.from('reports').select('id, building, elevator, type, parts_replaced, created_at').eq('status', '완료')   // 처리 완료된 신고만 연결 (11/30 사용자).gte('created_at', since7).order('created_at', { ascending: false }).limit(300);
     const data = recent || [];
     if (selectedId && !data.some(r => String(r.id) === String(selectedId))) {
       const { data: old } = await db.from('reports').select('id, building, elevator, type, parts_replaced, created_at').eq('id', selectedId).maybeSingle();
@@ -10499,7 +10499,7 @@
         const it = dkReportItemHtml(r);
         return `<div class="dk-rep-item${it.trap ? ' trap' : ''}${it.parts ? ' parts' : ''}${String(r.id) === String(cur) ? ' sel' : ''}" onclick="dkReportPick('${escHtml(String(r.id))}')">
           <div class="r1">${it.tags}<span>${it.when}</span></div><div class="r2">${it.name}</div></div>`;
-      }).join('') : '<div style="padding:14px;text-align:center;color:var(--tx-4);font-size:13px">최근 7일 신고가 없습니다</div>');
+      }).join('') : '<div style="padding:14px;text-align:center;color:var(--tx-4);font-size:13px">최근 7일 처리 완료된 신고가 없습니다</div>');
     dd.style.display = 'block';
   }
   function dkReportPick(id) {
@@ -10686,24 +10686,40 @@
     const max = DK_PARTS_MAX[_docketType] || 6;
     if (!part && rows.children.length >= max) { showToast(`${_docketType === 'TKE' ? 'TKE' : '대솔이엘'} 양식에는 부품이 ${max}개까지만 들어가요.`); return; }
     document.getElementById('dk-parts-empty').style.display = 'none';
-    const idx = rows.children.length;
+    // 부품 한 개 = 카드 두 줄 (11/30): ① 호기·품명·✕  ② 규격·수량·단가 — PDF 칸에 맞춤 (부품번호 칸은 사용자 요청으로 뺌)
+    const ip = 'padding:7px 9px;border:1.5px solid var(--br-mid);border-radius:7px;font-size:13px;font-family:inherit;color:var(--tx);background:var(--bg-card);min-width:0;width:100%;box-sizing:border-box';
+    const v = k => escHtml(String(part?.[k] ?? ''));
+    const dongDefault = part ? v('dong_ho') : escHtml(dkElevLabel(document.getElementById('dk-elevator')?.value || ''));   // 새 줄은 다켓 호기로 미리 채움
     const div = document.createElement('div');
-    div.style.cssText = 'display:grid;grid-template-columns:1fr 80px 80px 32px;gap:6px;align-items:center';
+    div.className = 'dk-part-card';
+    div.dataset.partNo = part?.part_no || '';   // 예전에 넣은 부품번호가 있으면 그대로 보존
+    div.style.cssText = 'display:grid;gap:6px;padding:8px;border:1px solid var(--br);border-radius:9px;background:var(--bg-card)';
     div.innerHTML = `
-      <input type="text" placeholder="부품명" value="${part?.name || ''}" style="padding:7px 10px;border:1.5px solid var(--br-mid);border-radius:7px;font-size:13px;font-family:inherit;color:var(--tx);background:var(--bg-card)" data-dk-part="name" />
-      <input type="number" placeholder="수량" value="${part?.qty || ''}" min="1" style="padding:7px 10px;border:1.5px solid var(--br-mid);border-radius:7px;font-size:13px;font-family:inherit;color:var(--tx);background:var(--bg-card);text-align:right" data-dk-part="qty" />
-      <input type="number" placeholder="단가" value="${part?.price || ''}" min="0" style="padding:7px 10px;border:1.5px solid var(--br-mid);border-radius:7px;font-size:13px;font-family:inherit;color:var(--tx);background:var(--bg-card);text-align:right" data-dk-part="price" />
-      <button onclick="this.parentElement.remove();if(!document.getElementById('dk-parts-rows').children.length)document.getElementById('dk-parts-empty').style.display=''" style="background:none;border:1px solid var(--br-mid);border-radius:6px;font-size:14px;color:var(--tx-3);cursor:pointer;height:32px;width:32px">✕</button>
+      <div style="display:grid;grid-template-columns:72px minmax(0,1fr) 32px;gap:6px;align-items:center">
+        <input type="text" placeholder="호기" value="${dongDefault}" style="${ip};text-align:center" data-dk-part="dong_ho" />
+        <input type="text" placeholder="품명" value="${v('name')}" style="${ip}" data-dk-part="name" />
+        <button type="button" onclick="this.closest('.dk-part-card').remove();if(!document.getElementById('dk-parts-rows').children.length)document.getElementById('dk-parts-empty').style.display=''" style="background:none;border:1px solid var(--br-mid);border-radius:6px;font-size:14px;color:var(--tx-3);cursor:pointer;height:32px;width:32px">✕</button>
+      </div>
+      <div class="dk-part-row2" style="display:grid;grid-template-columns:minmax(0,1.2fr) 64px minmax(0,1fr);gap:6px;align-items:center">
+        <input type="text" placeholder="규격" value="${v('spec')}" style="${ip}" data-dk-part="spec" />
+        <input type="number" placeholder="수량" value="${v('qty')}" min="1" style="${ip};text-align:right" data-dk-part="qty" />
+        <input type="number" placeholder="단가" value="${v('price')}" min="0" style="${ip};text-align:right" data-dk-part="price" />
+      </div>
     `;
     rows.appendChild(div);
   }
 
+  const part_no_keep = div => div.dataset.partNo || '';
   function getDocketParts() {
     const rows = document.getElementById('dk-parts-rows');
+    const val = (div, k) => (div.querySelector(`[data-dk-part="${k}"]`)?.value || '').trim();
     return [...rows.children].map(div => ({
-      name: div.querySelector('[data-dk-part="name"]')?.value || '',
-      qty: parseInt(div.querySelector('[data-dk-part="qty"]')?.value) || 0,
-      price: parseInt(div.querySelector('[data-dk-part="price"]')?.value) || 0,
+      dong_ho: val(div, 'dong_ho'),
+      name: val(div, 'name'),
+      spec: val(div, 'spec'),
+      part_no: part_no_keep(div),
+      qty: parseInt(val(div, 'qty')) || 0,
+      price: parseInt(val(div, 'price')) || 0,
     })).filter(p => p.name);
   }
 
