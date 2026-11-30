@@ -93,6 +93,8 @@
     .form-group select option { background: var(--bg-high); color: var(--tx); }
     .form-group textarea { resize: vertical; min-height: 100px; }
     .form-group input::placeholder, .form-group textarea::placeholder { color: var(--tx); }
+    /* 다켓 창은 안내 글씨를 흐리게 (입력한 글자와 구분 — 고장부위·원인 참고 글씨) 11/30 */
+    #docket-modal input::placeholder, #docket-modal textarea::placeholder { color: var(--tx-4) !important; opacity: 1; font-style: italic; }
     .btn-submit { margin-top: 10px; width: 100%; padding: 14px; background: var(--btn-bg); color: var(--btn-tx); border: none; border-radius: 8px; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; transition: opacity 0.2s; }
     .btn-submit:hover { opacity: 0.88; }
     .btn-submit:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -322,6 +324,18 @@
     .home-grid-item .gi-icon { font-size: 28px; }
     .home-grid-item .gi-label { font-size: 12px; font-weight: 600; color: var(--tx-2); line-height: 1.3; }
     @media (max-width: 480px) { .home-grid { grid-template-columns: repeat(2, 1fr); } }
+    /* 다켓 신고건 목록 (11/30) */
+    .dk-rep-dd { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 60; max-height: 340px; overflow-y: auto; background: var(--bg-card); border: 1.5px solid var(--br-mid); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
+    .dk-rep-item { padding: 9px 12px; border-bottom: 1px solid var(--br); cursor: pointer; }
+    .dk-rep-item:last-child { border-bottom: none; }
+    .dk-rep-item:hover, .dk-rep-item.sel { background: var(--bg-high); }
+    .dk-rep-item .r1 { font-size: 12px; color: var(--tx-3); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .dk-rep-item .r2 { font-size: 14px; font-weight: 600; color: var(--tx); margin-top: 2px; word-break: keep-all; }
+    .dk-rep-tag { font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 9px; }
+    .dk-rep-tag.trap { background: rgba(229,62,62,.15); color: #e53e3e; }
+    .dk-rep-tag.parts { background: rgba(43,108,176,.15); color: #3182ce; }
+    .dk-rep-item.trap .r2 { color: #e53e3e; }
+    .dk-rep-item.parts:not(.trap) .r2 { color: #3182ce; }
     /* 서비스다켓 작성 창 — 핸드폰 화면 정리 (11/30) */
     #docket-modal .dk-box select, #docket-modal .dk-box input[type=text], #docket-modal .dk-box input[type=tel], #docket-modal .dk-box textarea { width: 100%; box-sizing: border-box; min-width: 0; }
     @media (max-width: 600px) {
@@ -329,7 +343,7 @@
       #docket-modal .dk-box { margin: 0 !important; border: none !important; border-radius: 0 !important; min-height: 100%; padding: 14px 12px 0 !important; box-sizing: border-box; }
       #docket-modal .dk-box > h2 { margin-bottom: 14px !important; padding-right: 40px; }
       #docket-modal .dk-box > button:first-of-type { top: 8px !important; right: 8px !important; padding: 6px 10px; }
-      #docket-modal .dk-grid2 { grid-template-columns: 1fr !important; gap: 10px !important; }
+      #docket-modal .dk-grid2 { grid-template-columns: minmax(0, 1fr) !important; gap: 10px !important; }
       #docket-modal .dk-box > div[style*="bg-high"] { padding: 12px 10px !important; margin-bottom: 12px !important; }
       #docket-modal .rdm-datetime-row { gap: 6px !important; }
       #docket-modal .rdm-date-wrap { flex: 1 1 100% !important; }
@@ -1313,9 +1327,16 @@
         </div>
         <div class="form-group">
           <label>신고건 연결 (선택)</label>
-          <select id="dk-report" onchange="onDocketReportChange()" style="padding:10px 14px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)">
+          <select id="dk-report" onchange="onDocketReportChange()" style="display:none">
             <option value="">연결 안함</option>
           </select>
+          <!-- 폰에서도 색이 보이게 직접 그리는 목록 (11/30) — 값은 위 숨은 select에 넣음 -->
+          <div style="position:relative">
+            <button type="button" id="dk-report-btn" onclick="dkReportToggle(event)" style="width:100%;min-width:0;box-sizing:border-box;text-align:left;display:flex;align-items:center;gap:8px;padding:10px 14px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);cursor:pointer">
+              <span id="dk-report-label" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">연결 안함</span><span style="color:var(--tx-4);font-size:12px">▼</span>
+            </button>
+            <div id="dk-report-dd" class="dk-rep-dd" style="display:none"></div>
+          </div>
         </div>
       </div>
 
@@ -2540,6 +2561,7 @@
             <label for=rdm-parts style=font-size:13px;font-weight:600;color:#744210;cursor:pointer;user-select:none>부품 교체 있음</label></div>
         </div>
       </div>
+      <div id=rdm-docket-section></div>
       <div id=rdm-share-section></div>
       <div id=rdm-kakao-section></div>
     </div>
@@ -3546,7 +3568,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.30-13';
+  const APP_VERSION = '2026.11.30-16';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -4284,6 +4306,7 @@
     }
 
     shareReport = r;
+    renderReportDocket(r);
     renderReportShares(r);
     renderReportKakao(r);
     openModal('report-detail-modal');
@@ -4473,9 +4496,100 @@
       });
     }
 
-    showToast('저장되었습니다.');
+    // 📝 '다켓 만들기' 체크하고 완료하면 서비스다켓 자동 생성 (11/30)
+    const makeDk = document.getElementById('rdm-make-docket');
+    let newDocketId = null;
+    if (status === '완료' && makeDk && makeDk.checked) {
+      try { newDocketId = await dkCreateFromReport(currentReportId); }
+      catch (e) { showToast('❌ 다켓 만들기 실패: ' + (e.message || e)); }
+    }
+
+    showToast(newDocketId ? '저장되었습니다. 📝 다켓도 만들어졌어요.' : '저장되었습니다.');
     closeModal('report-detail-modal');
     await loadReports(); updateStats(); updatePendingBadge(); renderList(); if(document.getElementById('page-done').classList.contains('active')) renderDonePage();
+    if (newDocketId && confirm('📝 서비스다켓이 만들어졌어요.\n\n지금 열어서 고장부위·고장원인·부품을 입력하고 서명을 받을까요?\n(나중에 서비스다켓 메뉴나 이 고장 상세에서도 열 수 있어요)')) openDocketModal(newDocketId);
+  }
+
+  /* ── 📝 고장 → 서비스다켓 자동 생성 (11/30) ──
+     고장 상세에서 '다켓 만들기' 체크 후 완료 저장하면 생성. 고장부위·원인·부품명·서명은 다켓에서 직접 입력.
+     양식: 현장 계약구분 TK로 시작 → TKE, 그 외(미입력 포함) → 대솔이엘 */
+  async function renderReportDocket(r) {
+    const el = document.getElementById('rdm-docket-section');
+    if (!el) return;
+    el.innerHTML = '';
+    const { data } = await db.from('service_dockets').select('id, customer_signature, type').eq('report_id', String(r.id)).order('created_at', { ascending: false }).limit(1);
+    if (shareReport?.id !== r.id) return;
+    const dk = data && data[0];
+    const box = 'margin-top:14px;padding:12px 14px;border-radius:10px;border:1.5px solid #9ae6b4;background:#f0fff4';
+    if (dk) {
+      const signed = !!dk.customer_signature;
+      el.innerHTML = `<div style="${box};display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div style="flex:1;min-width:160px;font-size:13px;color:#22543d"><b>📝 서비스다켓</b> (${escHtml(dk.type || '')}) · ${signed ? '<span style="color:#2f855a;font-weight:700">✅ 서명 완료</span>' : '<span style="color:#c53030;font-weight:700">✍️ 서명 전</span>'}</div>
+        <button type="button" onclick="closeModal('report-detail-modal');openDocketModal('${dk.id}')" style="padding:8px 14px;background:#2f855a;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer">${signed ? '다켓 열기' : '✍️ 다켓 열고 서명 받기'}</button></div>`;
+      return;
+    }
+    if (r.status === '완료') {
+      el.innerHTML = `<div style="${box};display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div style="flex:1;min-width:160px;font-size:13px;color:#22543d"><b>📝 서비스다켓</b> 없음</div>
+        <button type="button" onclick="dkCreateFromDetail('${escHtml(String(r.id))}')" style="padding:8px 14px;background:#2f855a;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer">📝 다켓 만들기</button></div>`;
+      return;
+    }
+    el.innerHTML = `<label style="${box};display:flex;gap:10px;align-items:flex-start;cursor:pointer">
+      <input type="checkbox" id="rdm-make-docket" style="width:18px;height:18px;margin-top:1px;accent-color:#2f855a;flex-shrink:0">
+      <span style="font-size:13px;color:#22543d;line-height:1.5"><b>📝 다켓 만들기</b><br>
+      <span style="font-size:12px;color:#276749">체크하고 <b>완료 저장</b>하면 서비스다켓이 자동으로 만들어져요. <b>고장부위·고장원인·부품명</b>은 다켓에서 직접 입력하고 <b>서명</b>을 받아 주세요.</span></span></label>`;
+  }
+  async function dkCreateFromDetail(reportId) {
+    try {
+      const id = await dkCreateFromReport(reportId);
+      closeModal('report-detail-modal');
+      showToast('📝 다켓이 만들어졌어요.');
+      openDocketModal(id);
+    } catch (e) { showToast('❌ 다켓 만들기 실패: ' + (e.message || e)); }
+  }
+  async function dkCreateFromReport(reportId) {
+    const { data: ex } = await db.from('service_dockets').select('id').eq('report_id', String(reportId)).limit(1);
+    if (ex && ex.length) return ex[0].id;   // 이미 있으면 그걸 씀
+    const { data: r, error } = await db.from('reports').select('*').eq('id', reportId).single();
+    if (error || !r) throw new Error('고장 기록을 못 불러왔어요');
+    const { data: site } = await db.from('managed_sites').select('id, contract_type').eq('site_name', r.building || '').maybeSingle();
+    // 호기: 고장 기록은 "호기명 - 설치장소" → 다켓은 호기명
+    let elevator = r.elevator || null;
+    if (site && elevator) {
+      const { data: elevs } = await db.from('site_elevators').select('unit_name, installation_place').eq('site_id', site.id);
+      const p = elevator.trim();
+      const hit = (elevs || []).find(e => e.unit_name && (e.unit_name === p || (e.unit_name + (e.installation_place ? ' - ' + e.installation_place : '')) === p))
+               || (elevs || []).find(e => e.unit_name && p.startsWith(e.unit_name + ' - '));
+      if (hit) elevator = hit.unit_name;
+    }
+    const trapped = r.type === '갇힘정지';
+    const parts = !!r.parts_replaced;
+    const payload = {
+      type: /^TK/i.test(site?.contract_type || '') ? 'TKE' : '대솔이엘',   // 계약구분 TK-* → TKE, 그 외·미입력 → 대솔이엘 (직원이 TK 현장 고장도 등록할 수 있어서) — 11/30 사용자
+      site_name: r.building || null,
+      elevator,
+      report_id: String(r.id),
+      occurred_at: r.created_at || null,
+      received_at: r.created_at || null,
+      arrived_at: r.arrival_at || null,
+      rescued_at: trapped ? (r.rescue_at || null) : null,
+      completed_at: r.completion_at || null,
+      fault_area: null,
+      fault_cause: null,
+      repair_content: (r.completion_content || r.completion_detail || '').trim() || null,
+      passenger_trapped: trapped,
+      normal_on_arrival: false,
+      parts: [],
+      parts_free: parts ? true : null,
+      work_type_maint: false,
+      work_type_parts: parts,
+      work_details: [],
+      inspector: r.completion_handler || null,
+      created_by: currentUser?.username || null,
+    };
+    const { data: ins, error: e2 } = await db.from('service_dockets').insert(payload).select('id').single();
+    if (e2) throw e2;
+    return ins.id;
   }
 
   function closeReportDetail() {
@@ -10153,7 +10267,8 @@
     listEl.innerHTML = data.map(d => {
       const dateStr = d.completed_at ? new Date(d.completed_at).toLocaleDateString('ko-KR') : (d.created_at ? new Date(d.created_at).toLocaleDateString('ko-KR') : '-');
       const typeBadge = d.type === 'TKE' ? 'background:#2b6cb0;color:#fff' : 'background:#276749;color:#fff';
-      const editBtn = currentRole === '마스터' ? `<button onclick="event.stopPropagation();openDocketModal('${d.id}')" style="padding:5px 12px;background:#4a5568;color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap">편집</button>` : '';
+      const canEdit = currentRole === '마스터' || (currentUser && (d.created_by === currentUser.username || d.inspector === currentUser.username));   // 11/30: 자동 생성 다켓은 본인이 서명 받아야 해서
+      const editBtn = canEdit ? `<button onclick="event.stopPropagation();openDocketModal('${d.id}')" style="padding:5px 12px;background:#4a5568;color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap">편집</button>` : '';
       const delBtn = currentRole === '마스터' ? `<button onclick="event.stopPropagation();deleteDocket('${d.id}')" style="padding:5px 12px;background:#e53e3e;color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap">삭제</button>` : '';
       return `<div onclick="previewDocket('${d.id}')" style="background:var(--bg-card);border:1px solid var(--br);border-radius:12px;padding:16px 18px;cursor:pointer;display:flex;align-items:center;gap:14px;transition:border-color 0.2s" onmouseover="this.style.borderColor='var(--br-hi)'" onmouseout="this.style.borderColor='var(--br)'">
         <span style="padding:3px 10px;border-radius:6px;font-size:11px;font-weight:700;${typeBadge};white-space:nowrap">${d.type}</span>
@@ -10161,7 +10276,7 @@
           <div style="font-size:15px;font-weight:700;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.site_name || '현장 미입력'} ${d.elevator ? `· ${d.elevator}` : ''}</div>
           <div style="font-size:12px;color:var(--tx-3);margin-top:3px">${dateStr} · ${d.fault_area || '고장부위 미입력'} · 담당: ${d.inspector || '-'}</div>
         </div>
-        <span style="font-size:20px">${d.customer_signature ? '✅' : '⬜'}</span>
+        ${d.customer_signature ? '<span style="font-size:20px" title="서명 완료">✅</span>' : '<span style="font-size:11px;font-weight:800;color:#e53e3e;background:rgba(229,62,62,.12);padding:3px 8px;border-radius:9px;white-space:nowrap">✍️ 서명 전</span>'}
         ${editBtn}
         ${delBtn}
       </div>`;
@@ -10342,7 +10457,54 @@
       return `<option value="${r.id}"${style}>${tag}${d} · ${escHtml(r.building || '')} ${escHtml(r.elevator || '')}</option>`;
     }).join('');
     if (selectedId) reportEl.value = selectedId;
+    _dkReportList = data;
+    dkReportLabel();
   }
+  let _dkReportList = [];
+  function dkReportItemHtml(r) {
+    if (!r) return '';
+    const trap = r.type === '갇힘정지', parts = !!r.parts_replaced;
+    const d = new Date(r.created_at);
+    const when = `${d.getMonth() + 1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]}) ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    return { trap, parts, when,
+      tags: (trap ? '<span class="dk-rep-tag trap">🆘 갇힘</span>' : '') + (parts ? '<span class="dk-rep-tag parts">🔩 부품</span>' : ''),
+      name: `${escHtml(r.building || '')} ${escHtml(r.elevator || '')}`.trim() };
+  }
+  function dkReportLabel() {
+    const v = document.getElementById('dk-report').value;
+    const lbl = document.getElementById('dk-report-label');
+    const r = _dkReportList.find(x => String(x.id) === String(v));
+    if (!r) { lbl.innerHTML = '연결 안함'; lbl.style.color = 'var(--tx-3)'; return; }
+    const it = dkReportItemHtml(r);
+    lbl.innerHTML = `${it.trap ? '🆘 ' : ''}${it.parts ? '🔩 ' : ''}${it.when} · ${it.name}`;
+    lbl.style.color = it.trap ? '#e53e3e' : it.parts ? '#3182ce' : 'var(--tx)';
+  }
+  function dkReportToggle(e) {
+    e?.stopPropagation();
+    const dd = document.getElementById('dk-report-dd');
+    if (dd.style.display !== 'none') { dd.style.display = 'none'; return; }
+    const cur = document.getElementById('dk-report').value;
+    dd.innerHTML = `<div class="dk-rep-item${cur ? '' : ' sel'}" onclick="dkReportPick('')"><div class="r2" style="color:var(--tx-3)">연결 안함</div></div>` +
+      (_dkReportList.length ? _dkReportList.map(r => {
+        const it = dkReportItemHtml(r);
+        return `<div class="dk-rep-item${it.trap ? ' trap' : ''}${it.parts ? ' parts' : ''}${String(r.id) === String(cur) ? ' sel' : ''}" onclick="dkReportPick('${escHtml(String(r.id))}')">
+          <div class="r1">${it.tags}<span>${it.when}</span></div><div class="r2">${it.name}</div></div>`;
+      }).join('') : '<div style="padding:14px;text-align:center;color:var(--tx-4);font-size:13px">최근 7일 신고가 없습니다</div>');
+    dd.style.display = 'block';
+  }
+  function dkReportPick(id) {
+    document.getElementById('dk-report-dd').style.display = 'none';
+    const sel = document.getElementById('dk-report');
+    if (String(sel.value) === String(id)) return;
+    const prev = sel.value;
+    sel.value = id;
+    dkReportLabel();
+    onDocketReportChange().then(ok => { if (ok === false) { sel.value = prev; dkReportLabel(); } });   // 서명 지우기 취소하면 원래 선택으로
+  }
+  document.addEventListener('click', e => {
+    const dd = document.getElementById('dk-report-dd');
+    if (dd && dd.style.display !== 'none' && !e.target.closest('#dk-report-dd') && !e.target.closest('#dk-report-btn')) dd.style.display = 'none';
+  });
 
   // 🆘 승객 갇힘 체크할 때만 구출일시 보임 (11/30). keep=true면 값 유지(불러오기·신고건 연결)
   function dkTrappedChange(keep) {
@@ -10374,7 +10536,7 @@
     const reportId = document.getElementById('dk-report').value;
     // '연결 안함' → 새 다켓이면 처음 화면으로 (11/30 사용자). 양식(TKE/대솔)만 유지. 수정 중인 다켓은 자동 입력만 되돌림
     if (!reportId && !_docketCurrentId) {
-      if (!isCanvasBlank() && !confirm('고객 서명까지 모두 지우고 처음 화면으로 돌아갈까요?')) { return; }
+      if (!isCanvasBlank() && !confirm('고객 서명까지 모두 지우고 처음 화면으로 돌아갈까요?')) { return false; }
       const keepType = _docketType;
       await openDocketModal(null);
       setDocketType(keepType);
