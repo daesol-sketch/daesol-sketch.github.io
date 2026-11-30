@@ -3568,7 +3568,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.30-27';
+  const APP_VERSION = '2026.11.30-28';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -10914,13 +10914,13 @@
       const t = Math.round(446 + i * 24);
       const supply = (p.price||0) * (p.qty||0);
       const fs = 'font-size:13px;';
-      // 품명: 품명 칸(179~349) 안에서 가운데 정렬. 길면 글씨를 줄이고(최소 10px), 그래도 길면 두 줄 (11/30)
+      // 품명: 품명 칸(179~349) 왼쪽 정렬(6px 띄움, 사용자 결정). 길면 글씨를 줄이고(최소 10px), 그래도 길면 두 줄 (11/30)
       const nm = p.name || '';
       const nmLen = [...nm].reduce((a, c) => a + (/[ -~]/.test(c) ? 0.55 : 1), 0);   // 영문·숫자·공백은 반 칸
-      const nmFit = Math.floor(158 / Math.max(nmLen, 1));
+      const nmFit = Math.floor(152 / Math.max(nmLen, 1));
       const nmStyle = nmFit >= 10
-        ? `font-size:${Math.min(13, nmFit)}px;justify-content:center;white-space:nowrap`
-        : `font-size:${Math.max(8, Math.min(10, Math.floor(316 / Math.max(nmLen, 1))))}px;justify-content:center;text-align:center;line-height:1.05;white-space:normal;word-break:keep-all`;
+        ? `font-size:${Math.min(13, nmFit)}px;padding-left:6px;white-space:nowrap`
+        : `font-size:${Math.max(8, Math.min(10, Math.floor(316 / Math.max(nmLen, 1))))}px;padding-left:6px;line-height:1.05;white-space:normal;word-break:keep-all`;
       partsHtml += field(53, t, 124, 22, esc(p.part_no||''), fs + 'justify-content:center')
         + field(182, t, 164, 22, esc(nm), nmStyle)
         + field(350, t, 105, 22, esc(p.spec||''), fs + 'justify-content:center')
@@ -11012,13 +11012,13 @@
       const supply = (p.price||0) * (p.qty||0);
       const t = Math.round(504 + i * 29.4);
       const fs = 'font-size:14px;';
-      // 품명: 칸 가운데 정렬, 길면 글씨 축소(최소 10px) → 그래도 길면 두 줄 (TKE와 같은 방식)
+      // 품명: 왼쪽 정렬(6px 띄움), 길면 글씨 축소(최소 10px) → 그래도 길면 두 줄 (TKE와 같은 방식)
       const nm = p.name || '';
       const nmLen = [...nm].reduce((a, c) => a + (/[ -~]/.test(c) ? 0.55 : 1), 0);
-      const nmFit = Math.floor(214 / Math.max(nmLen, 1));
+      const nmFit = Math.floor(208 / Math.max(nmLen, 1));
       const nmStyle = nmFit >= 10
-        ? `font-size:${Math.min(14, nmFit)}px;justify-content:center;white-space:nowrap`
-        : `font-size:${Math.max(8, Math.min(11, Math.floor(428 / Math.max(nmLen, 1))))}px;justify-content:center;text-align:center;line-height:1.05;white-space:normal;word-break:keep-all`;
+        ? `font-size:${Math.min(14, nmFit)}px;padding-left:6px;white-space:nowrap`
+        : `font-size:${Math.max(8, Math.min(11, Math.floor(420 / Math.max(nmLen, 1))))}px;padding-left:6px;line-height:1.05;white-space:normal;word-break:keep-all`;
       partsHtml += field(62,  t,  70, 25, esc(p.dong_ho||''), fs + 'justify-content:center')
         + field(135, t, 223, 25, esc(nm), nmStyle)
         + field(361, t,  66, 25, esc(p.spec||''), fs + 'justify-content:center')
