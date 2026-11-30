@@ -3568,7 +3568,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.30-24';
+  const APP_VERSION = '2026.11.30-27';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -10682,7 +10682,7 @@
     }
   }
 
-  const DK_PARTS_MAX = { TKE: 5, '대솔이엘': 6 };   // PDF 양식의 부품 칸 수 (11/30)
+  const DK_PARTS_MAX = { TKE: 4, '대솔이엘': 5 };   // 양식 부품 표 줄 수 (11/30 눈금으로 잼)   // PDF 양식의 부품 칸 수 (11/30)
   function addDocketPart(part) {
     const rows = document.getElementById('dk-parts-rows');
     const max = DK_PARTS_MAX[_docketType] || 6;
@@ -10908,16 +10908,25 @@
     };
 
     let partsHtml = '';
-    for (let i = 0; i < 5; i++) {
+    // 부품 표: 양식은 4줄(선 445·469·493·517·541), 열 경계 51|179|349|456|519|647|732 — 11/30 양식 눈금으로 잼
+    for (let i = 0; i < 4; i++) {
       const p = parts[i] || {};
-      const t = 437 + i * 25;
+      const t = Math.round(446 + i * 24);
       const supply = (p.price||0) * (p.qty||0);
-      partsHtml += field(18,  t, 105, 25, esc(p.part_no||''), 'justify-content:center')
-        + field(197, t+5, 230, 25, esc(p.name||''))
-        + field(353, t,  90, 25, esc(p.spec||''), 'justify-content:center')
-        + field(458, t+7,  58, 25, String(p.qty||''), 'justify-content:center')
-        + field(489, t+7, 155, 25, (supply ? supply.toLocaleString() : ''), 'justify-content:flex-end;padding-right:3px')
-        + field(656, t, 120, 25, esc(p.dong_ho||''), 'justify-content:center');
+      const fs = 'font-size:13px;';
+      // 품명: 품명 칸(179~349) 안에서 가운데 정렬. 길면 글씨를 줄이고(최소 10px), 그래도 길면 두 줄 (11/30)
+      const nm = p.name || '';
+      const nmLen = [...nm].reduce((a, c) => a + (/[ -~]/.test(c) ? 0.55 : 1), 0);   // 영문·숫자·공백은 반 칸
+      const nmFit = Math.floor(158 / Math.max(nmLen, 1));
+      const nmStyle = nmFit >= 10
+        ? `font-size:${Math.min(13, nmFit)}px;justify-content:center;white-space:nowrap`
+        : `font-size:${Math.max(8, Math.min(10, Math.floor(316 / Math.max(nmLen, 1))))}px;justify-content:center;text-align:center;line-height:1.05;white-space:normal;word-break:keep-all`;
+      partsHtml += field(53, t, 124, 22, esc(p.part_no||''), fs + 'justify-content:center')
+        + field(182, t, 164, 22, esc(nm), nmStyle)
+        + field(350, t, 105, 22, esc(p.spec||''), fs + 'justify-content:center')
+        + field(457, t,  61, 22, String(p.qty||''), fs + 'justify-content:center')
+        + field(520, t, 125, 22, (supply ? supply.toLocaleString() : ''), fs + 'justify-content:flex-end;padding-right:4px')
+        + field(649, t,  82, 22, esc(p.dong_ho||''), fs + 'justify-content:center');
     }
 
     return '<div style="position:relative;width:794px">'
@@ -10948,15 +10957,16 @@
       + field(110, 545, 170, 25, (totalSupply ? totalSupply.toLocaleString()+'원' : ''), 'justify-content:flex-end;padding-right:3px')
       + field(329, 545, 170, 25, (totalVat ? totalVat.toLocaleString()+'원' : ''), 'justify-content:flex-end;padding-right:3px')
       + field(582, 545, 148, 25, ((totalSupply+totalVat) ? (totalSupply+totalVat).toLocaleString()+'원' : ''), 'justify-content:flex-end;padding-right:3px')
-      + field(115, 1016,  60, 22, fmtYear(approvedAt),  'justify-content:center')
-      + field(191, 1016,  50, 22, fmtMonth(approvedAt), 'justify-content:center')
-      + field(255, 1016,  50, 22, fmtDay(approvedAt),   'justify-content:center')
+      // 년/월/일 숫자는 글자(년 162·월 225·일 290) 바로 앞에 오른쪽 정렬 — 11/30 눈금으로 잼
+      + field(98,  1015,  60, 22, fmtYear(approvedAt),  'justify-content:flex-end;padding-right:3px')
+      + field(180, 1015,  42, 22, fmtMonth(approvedAt), 'justify-content:flex-end;padding-right:3px')
+      + field(245, 1015,  42, 22, fmtDay(approvedAt),   'justify-content:flex-end;padding-right:3px')
       + field(408, 1014, 70, 28, esc(d.customer_name||''), 'align-items:center;justify-content:center')
       + field(478, 1014, 220, 28, sigImg, 'align-items:center')
       // 부품교체 승인일 ("상기 내용에 대하여 부품교체를 승인 합니다." 아래 년/월/일) — 11/30 양식 눈금으로 잰 위치
-      + (d.work_type_parts === true ? field(115, 770, 60, 22, fmtYear(approvedAt), 'justify-content:center')
-          + field(191, 770, 50, 22, fmtMonth(approvedAt), 'justify-content:center')
-          + field(255, 770, 50, 22, fmtDay(approvedAt), 'justify-content:center') : '')
+      + (d.work_type_parts === true ? field(98, 773, 60, 22, fmtYear(approvedAt), 'justify-content:flex-end;padding-right:3px')
+          + field(180, 773, 42, 22, fmtMonth(approvedAt), 'justify-content:flex-end;padding-right:3px')
+          + field(245, 773, 42, 22, fmtDay(approvedAt), 'justify-content:flex-end;padding-right:3px') : '')
       // 보수작업 정보 회색 줄의 □보수작업내용 □부품교체 (11/30: 1080 → 양식 안 811로)
       + field(59, 811, 16, 16, chk(d.work_type_maint===true),  'justify-content:center;font-size:15px;font-weight:900')
       + field(147, 811, 16, 16, chk(d.work_type_parts===true),  'justify-content:center;font-size:15px;font-weight:900')
@@ -10996,16 +11006,25 @@
     };
     const approvedAt = d.approval_date || d.completed_at || null;
     let partsHtml = '';
-    for (let i = 0; i < 6; i++) {
+    // 부품 표: 양식은 5줄(선 502·531·561·590·619·651), 열 경계 61|133|360|428|496|613|751 — 11/30 양식 눈금으로 잼
+    for (let i = 0; i < 5; i++) {
       const p = parts[i] || {};
       const supply = (p.price||0) * (p.qty||0);
-      const t = 498 + i * 29;
-      partsHtml += field(59,  t,  69, 29, esc(p.dong_ho||''), 'justify-content:center')
-        + field(143, t, 220, 29, esc(p.name||''))
-        + field(363, t,  97, 29, esc(p.spec||''), 'justify-content:center')
-        + field(430, t,  62, 29, String(p.qty||''), 'justify-content:center')
-        + field(494, t, 113, 29, (p.price ? p.price.toLocaleString() : ''), 'justify-content:flex-end;padding-right:3px')
-        + field(635, t, 113, 29, (supply ? supply.toLocaleString() : ''), 'justify-content:flex-end;padding-right:3px');
+      const t = Math.round(504 + i * 29.4);
+      const fs = 'font-size:14px;';
+      // 품명: 칸 가운데 정렬, 길면 글씨 축소(최소 10px) → 그래도 길면 두 줄 (TKE와 같은 방식)
+      const nm = p.name || '';
+      const nmLen = [...nm].reduce((a, c) => a + (/[ -~]/.test(c) ? 0.55 : 1), 0);
+      const nmFit = Math.floor(214 / Math.max(nmLen, 1));
+      const nmStyle = nmFit >= 10
+        ? `font-size:${Math.min(14, nmFit)}px;justify-content:center;white-space:nowrap`
+        : `font-size:${Math.max(8, Math.min(11, Math.floor(428 / Math.max(nmLen, 1))))}px;justify-content:center;text-align:center;line-height:1.05;white-space:normal;word-break:keep-all`;
+      partsHtml += field(62,  t,  70, 25, esc(p.dong_ho||''), fs + 'justify-content:center')
+        + field(135, t, 223, 25, esc(nm), nmStyle)
+        + field(361, t,  66, 25, esc(p.spec||''), fs + 'justify-content:center')
+        + field(429, t,  66, 25, String(p.qty||''), fs + 'justify-content:center')
+        + field(497, t, 115, 25, (p.price ? p.price.toLocaleString() : ''), fs + 'justify-content:flex-end;padding-right:4px')
+        + field(614, t, 136, 25, (supply ? supply.toLocaleString() : ''), fs + 'justify-content:flex-end;padding-right:4px');
     }
     return '<div style="position:relative;width:794px;height:1122px;overflow:hidden;display:block">'
       + '<img src="data:image/png;base64,' + DAESOL_FORM_B64 + '" style="width:794px;height:1122px;display:block" />'
