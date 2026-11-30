@@ -3546,7 +3546,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.30-10';
+  const APP_VERSION = '2026.11.30-13';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -10327,16 +10327,19 @@
     const reportEl = document.getElementById('dk-report');
     // 최근 7일 신고만 (11/30 사용자) — 수정 중인 다켓에 연결된 옛 신고는 목록에 따로 넣어 줌(안 그러면 저장 때 연결이 풀림)
     const since7 = new Date(Date.now() - 7 * 86400000).toISOString();
-    const { data: recent } = await db.from('reports').select('id, building, elevator, type, created_at').in('status', ['완료', '처리중']).gte('created_at', since7).order('created_at', { ascending: false }).limit(300);
+    const { data: recent } = await db.from('reports').select('id, building, elevator, type, parts_replaced, created_at').in('status', ['완료', '처리중']).gte('created_at', since7).order('created_at', { ascending: false }).limit(300);
     const data = recent || [];
     if (selectedId && !data.some(r => String(r.id) === String(selectedId))) {
-      const { data: old } = await db.from('reports').select('id, building, elevator, type, created_at').eq('id', selectedId).maybeSingle();
+      const { data: old } = await db.from('reports').select('id, building, elevator, type, parts_replaced, created_at').eq('id', selectedId).maybeSingle();
       if (old) data.unshift(old);
     }
     reportEl.innerHTML = '<option value="">연결 안함</option>' + data.map(r => {
       const d = new Date(r.created_at).toLocaleDateString('ko-KR');
-      const trap = r.type === '갇힘정지';   // 갇힘정지는 빨간 글씨 + 🆘 표시 (아이폰은 색을 무시해서 글자로도 표시) — 11/30
-      return `<option value="${r.id}"${trap ? ' style="color:#e53e3e;font-weight:700"' : ''}>${trap ? '🆘 갇힘 · ' : ''}${d} · ${escHtml(r.building || '')} ${escHtml(r.elevator || '')}</option>`;
+      // 갇힘정지 = 🆘 빨강, 부품 교체 = 🔩 파랑, 둘 다면 표시 둘 다 + 빨강 (아이폰은 색을 무시해서 아이콘으로도 구분) — 11/30
+      const trap = r.type === '갇힘정지', parts = !!r.parts_replaced;
+      const style = trap ? ' style="color:#e53e3e;font-weight:700"' : parts ? ' style="color:#2b6cb0;font-weight:700"' : '';
+      const tag = (trap ? '🆘 갇힘 · ' : '') + (parts ? '🔩 부품 · ' : '');
+      return `<option value="${r.id}"${style}>${tag}${d} · ${escHtml(r.building || '')} ${escHtml(r.elevator || '')}</option>`;
     }).join('');
     if (selectedId) reportEl.value = selectedId;
   }
@@ -10353,8 +10356,32 @@
   }
   const DK_PH = { area: '예: 도어 장치, 제어반...', cause: '고장 원인 입력...' };
   let _dkAuto = {};   // 신고건에서 자동으로 넣은 값 (다른 신고건 고르면 이 값만 바꿔 줌)
+  // 신고건에서 자동으로 넣은 것 되돌리기 (연결 안함·다른 신고건으로 바꿀 때) — 11/30
+  //   승객갇힘(+구출일시)·수리내용·부품 교체 '함'·안내 글씨. 직원이 직접 고친 값은 그대로 둠
+  function dkUndoReportAuto() {
+    if (_dkAuto.trapped && document.getElementById('dk-trapped').checked) {
+      document.getElementById('dk-trapped').checked = false;
+      dkTrappedChange();
+    }
+    const rp = document.getElementById('dk-repair');
+    if (_dkAuto['dk-repair'] && rp.value === _dkAuto['dk-repair']) rp.value = '';
+    if (_dkAuto.parts && document.getElementById('dk-work-parts').checked && !getDocketParts().length && !document.getElementById('dk-approval-date').value) setDocketPartsChange(false, false);
+    document.getElementById('dk-fault-area').placeholder = DK_PH.area;
+    document.getElementById('dk-fault-cause').placeholder = DK_PH.cause;
+    _dkAuto = {};
+  }
   async function onDocketReportChange() {
     const reportId = document.getElementById('dk-report').value;
+    // '연결 안함' → 새 다켓이면 처음 화면으로 (11/30 사용자). 양식(TKE/대솔)만 유지. 수정 중인 다켓은 자동 입력만 되돌림
+    if (!reportId && !_docketCurrentId) {
+      if (!isCanvasBlank() && !confirm('고객 서명까지 모두 지우고 처음 화면으로 돌아갈까요?')) { return; }
+      const keepType = _docketType;
+      await openDocketModal(null);
+      setDocketType(keepType);
+      document.querySelector('#docket-modal .dk-box')?.scrollIntoView({ block: 'start' });
+      return;
+    }
+    dkUndoReportAuto();
     if (!reportId) return;
     const { data: r } = await db.from('reports').select('building, elevator, type, description, completion_content, completion_detail, parts_replaced, created_at, arrival_at, completion_at, rescue_at, completion_handler').eq('id', reportId).single();
     if (!r) return;
@@ -10370,8 +10397,8 @@
     document.getElementById('dk-fault-area').placeholder = r.type ? '고장 유형: ' + r.type : DK_PH.area;
     document.getElementById('dk-fault-cause').placeholder = desc ? '신고 내용: ' + desc : DK_PH.cause;
     autoSet('dk-repair', (r.completion_content || r.completion_detail || '').trim());
-    if (r.type === '갇힘정지') { document.getElementById('dk-trapped').checked = true; dkTrappedChange(true); }
-    if (r.parts_replaced && !document.getElementById('dk-work-parts').checked) setDocketPartsChange(true, false);
+    if (r.type === '갇힘정지' && !document.getElementById('dk-trapped').checked) { document.getElementById('dk-trapped').checked = true; dkTrappedChange(true); _dkAuto.trapped = true; }
+    if (r.parts_replaced && !document.getElementById('dk-work-parts').checked) { setDocketPartsChange(true, false); _dkAuto.parts = true; }
     document.getElementById('dk-site').value = r.building || '';
     await onDocketSiteChange(r.elevator);   // 호기 선택은 여기서 맞춰 줌
     if (r.created_at) setDocketDateTime('dk-occ',  r.created_at);
