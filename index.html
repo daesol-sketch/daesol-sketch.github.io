@@ -1365,10 +1365,10 @@
         <div style="font-size:12px;color:var(--tx-4);margin-bottom:8px">1) 언제 = 위 사고일시가 그대로 들어가요. 회색 글씨는 참고용이에요(PDF엔 안 찍힘).</div>
         <div style="display:grid;gap:8px">
           <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">2) 어디서 (장소)</label><input id="ac-where" placeholder="예: ○○아파트 213동 1호기 승강기에서" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)" /></div>
-          <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">3) 누가 (행위자)</label><textarea id="ac-who" rows="2" placeholder="예: 이용자(010-0000-0000) 성인1, 아동1" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);resize:vertical"></textarea></div>
-          <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">4) 무엇을 (원인)</label><textarea id="ac-what" rows="2" placeholder="예: 승강기 탑승 후 14층으로 상행 이동중" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);resize:vertical"></textarea></div>
-          <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">5) 어떻게 (행위)</label><textarea id="ac-how" rows="2" placeholder="예: 7층에서 덜컹거린 후 14층으로 운행 후 하차함" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);resize:vertical"></textarea></div>
-          <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">6) 왜 (무엇 때문에)</label><textarea id="ac-why" rows="2" placeholder="예: 마그네틱테이프 청소, 카도어 점검 (에러코드 …)" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);resize:vertical"></textarea></div>
+          <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">3) 누가 (행위자) <span style="color:#e53e3e">*</span></label><textarea id="ac-who" rows="2" placeholder="예: 이용자(010-0000-0000) 성인1, 아동1" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);resize:vertical"></textarea></div>
+          <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">4) 무엇을 (원인) <span style="color:#e53e3e">*</span></label><textarea id="ac-what" rows="2" placeholder="예: 승강기 탑승 후 14층으로 상행 이동중" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);resize:vertical"></textarea></div>
+          <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">5) 어떻게 (행위) <span style="color:#e53e3e">*</span></label><textarea id="ac-how" rows="2" placeholder="예: 7층에서 덜컹거린 후 14층으로 운행 후 하차함" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);resize:vertical"></textarea></div>
+          <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">6) 왜 (무엇 때문에) <span style="color:#e53e3e">*</span> <span style="font-weight:400;color:var(--tx-4)">— 원인을 아직 모르면 "원인 확인 중"</span></label><textarea id="ac-why" rows="2" placeholder="예: 마그네틱테이프 청소, 카도어 점검 (에러코드 …)" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);resize:vertical"></textarea></div>
         </div>
       </div>
       <div style="margin-bottom:12px"><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">🛠 조치사항 <span style="font-weight:400;color:var(--tx-4)">— "- "가 자동으로 붙어요. 엔터를 누르면 다음 줄에도 붙어요</span>
@@ -3662,7 +3662,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.11.30-43';
+  const APP_VERSION = '2026.12.01-1';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -4644,6 +4644,10 @@
       const no = (unit.match(/^(\d+)\s/) || [])[1];
       return (no ? no + '호기' : unit) + (place ? ` (${place})` : '');
     })();
+    const elevNoTxt = (() => {   // 12/1 승강기번호 추가 (7자리 → 0000-000)
+      const en = String(d.elevator_no || '').replace(/\D/g, '');
+      return en ? '승강기번호 ' + (en.length === 7 ? en.slice(0, 4) + '-' + en.slice(4) : en) : '';
+    })();
     const when = dt ? `${dt.getMonth() + 1}월 ${dt.getDate()}일 ${p2(dt.getHours())}:${p2(dt.getMinutes())}분` : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;월&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;일&nbsp;&nbsp;:&nbsp;&nbsp;분';
 
     return `<div style="position:relative;width:794px;height:1123px;background:#fff;color:#000;font-family:'맑은 고딕','Malgun Gothic',sans-serif;font-size:13px;box-sizing:border-box;padding:0">
@@ -4660,7 +4664,7 @@
       <div class="acc-flow" style="position:absolute;left:61px;top:235px;width:674px">
       <table style="width:674px;border-collapse:collapse;table-layout:fixed">
         <colgroup><col style="width:104px"><col style="width:86px"><col style="width:62px"><col style="width:120px"><col style="width:102px"><col style="width:200px"></colgroup>
-        <tr style="height:29px"><td ${td(0, lab)}>사고현장명</td><td colspan="5" ${td(0, 'padding:0 8px')}>${e(d.site_name)}${elevTxt ? `<span style="margin-left:10px">${e(elevTxt)}</span>` : ''}</td></tr>
+        <tr style="height:29px"><td ${td(0, lab)}>사고현장명</td><td colspan="5" ${td(0, 'padding:0 8px')}>${e(d.site_name)}${elevTxt ? `<span style="margin-left:10px">${e(elevTxt)}</span>` : ''}${elevNoTxt ? `<span style="margin-left:14px">${e(elevNoTxt)}</span>` : ''}</td></tr>
         <tr style="height:29px"><td ${td(0, lab)}>사 고 일 시</td><td colspan="5" ${td(0, 'padding:0 8px')}>${dt
           ? `${dt.getFullYear()}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일(${wd}) ${p2(dt.getHours())}:${p2(dt.getMinutes())}분경`
           : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;년&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;월&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;일(&nbsp;&nbsp;&nbsp;)&nbsp;&nbsp;&nbsp;:&nbsp;&nbsp;&nbsp;분경'}</td></tr>
@@ -4785,11 +4789,11 @@
     if (!name) return;
     const { data: site } = await db.from('managed_sites').select('id, team_id, main_inspector, sub_inspector, sub_inspector2').eq('site_name', name).maybeSingle();
     if (!site) return;
-    const { data: elevs } = await db.from('site_elevators').select('unit_name, installation_place, assign_no').eq('site_id', site.id).order('assign_no', { nullsFirst: false });
+    const { data: elevs } = await db.from('site_elevators').select('unit_name, installation_place, assign_no, elevator_number').eq('site_id', site.id).order('assign_no', { nullsFirst: false });
     (elevs || []).forEach(e => {
       if (!e.unit_name) return;
       const full = e.unit_name + (e.installation_place ? ' - ' + e.installation_place : '');
-      sel.innerHTML += `<option value="${escHtml(full)}" data-place="${escHtml(e.installation_place || '')}">${escHtml(full)}</option>`;
+      sel.innerHTML += `<option value="${escHtml(full)}" data-place="${escHtml(e.installation_place || '')}" data-no="${escHtml(e.elevator_number || '')}">${escHtml(full)}</option>`;
     });
     if (presetElev) {
       const p = String(presetElev).trim();
@@ -4819,9 +4823,23 @@
     if (!w.value.trim() || w.value === _accAutoWhere) { w.value = auto; _accAutoWhere = auto; }
   }
 
+  // 고장을 연결한 사고보고서는 그 고장 처리자만 작성 (12/1 사용자) — 서버 RLS(acc_trap_ok)도 같은 규칙
+  async function accCanWriteFor(reportId) {
+    if (!reportId) return true;
+    const { data: r } = await db.from('reports').select('type, completion_handler').eq('id', String(reportId)).maybeSingle();
+    if (!r || !r.completion_handler) return true;
+    const author = _accEditId ? (_accEditAuthor || currentUser.username) : currentUser.username;
+    if (r.completion_handler === author) return true;
+    alert(`이 고장의 사고보고서는 처리한 직원(${r.completion_handler})만 작성할 수 있어요.`);
+    return false;
+  }
+  let _accEditAuthor = null;
+  const ACC_TRAP_FROM = '2026-11-29T15:00:00Z';   // 11/30 0시(한국) — 이날 접수된 갇힘정지부터 사고보고서 미작성 알림 (12/1 사용자)
   async function openAccidentModal(id, fromReportId) {
     if (!currentUser) return;
+    if (!id && fromReportId && !(await accCanWriteFor(fromReportId))) return;
     _accEditId = id || null;
+    _accEditAuthor = null;
     _accReportId = null;
     _accAutoWhere = '';
     if (!SITES.length) await loadSiteNames();
@@ -4850,6 +4868,7 @@
       const { data: a, error } = await db.from('accident_reports').select('*').eq('id', id).single();
       if (error || !a) { showToast('❌ 불러오기 실패'); return; }
       _accReportId = a.report_id || null;
+      _accEditAuthor = a.author_username || null;
       $('ac-type').value = a.accident_type || '기타';
       if (a.occurred_at) { const d = new Date(a.occurred_at); $('ac-date').value = d.toLocaleDateString('sv'); $('ac-time').value = d.toTimeString().slice(0, 5); } else { $('ac-date').value = ''; }
       $('ac-site').value = a.site_name || '';
@@ -4873,16 +4892,23 @@
   let _accRepList = [];
   async function accLoadReports() {
     const since = new Date(Date.now() - 30 * 86400000).toISOString();
-    const { data } = await db.from('reports').select('id, building, elevator, type, parts_replaced, created_at, status').gte('created_at', since).order('created_at', { ascending: false }).limit(500);
+    // 12/1: 30일 지나도 내가 처리한 갇힘정지(11/30 접수분부터) 중 보고서 없는 건은 계속 맨 위에
+    const { data: myTraps } = await db.from('reports').select('id, building, elevator, type, parts_replaced, created_at, status, completion_handler').eq('type', '갇힘정지').eq('completion_handler', currentUser.username).gte('created_at', ACC_TRAP_FROM).lt('created_at', since).limit(300);
+    const { data } = await db.from('reports').select('id, building, elevator, type, parts_replaced, created_at, status, completion_handler').gte('created_at', since).order('created_at', { ascending: false }).limit(500);
     let list = data || [];
+    if (myTraps && myTraps.length) {
+      const had = await accExistSet(myTraps.map(r => r.id));
+      myTraps.filter(r => !had.has(String(r.id)) && !list.some(x => String(x.id) === String(r.id))).forEach(r => list.push(r));
+    }
     if (_accReportId && !list.some(r => String(r.id) === String(_accReportId))) {
-      const { data: old } = await db.from('reports').select('id, building, elevator, type, parts_replaced, created_at, status').eq('id', _accReportId).maybeSingle();
+      const { data: old } = await db.from('reports').select('id, building, elevator, type, parts_replaced, created_at, status, completion_handler').eq('id', _accReportId).maybeSingle();
       if (old) list.unshift(old);
     }
     // 이미 사고보고서가 있는 고장 표시 (내가 볼 수 있는 것만 — 직원은 본인 것)
     const done = await accExistSet(list.map(r => r.id));
     list.forEach(r => { r._hasAcc = done.has(String(r.id)); });
-    list.sort((a, b) => ((b.type === '갇힘정지') - (a.type === '갇힘정지')) || String(b.created_at).localeCompare(String(a.created_at)));
+    const mineTodo = r => r.type === '갇힘정지' && !r._hasAcc && r.completion_handler === currentUser.username;   // 내가 써야 할 갇힘정지 맨 위
+    list.sort((a, b) => (mineTodo(b) - mineTodo(a)) || ((b.type === '갇힘정지') - (a.type === '갇힘정지')) || String(b.created_at).localeCompare(String(a.created_at)));
     _accRepList = list;
     accRepLabel();
   }
@@ -4902,7 +4928,7 @@
     dd.innerHTML = `<div class="dk-rep-item${cur ? '' : ' sel'}" onclick="accRepPick('')"><div class="r2" style="color:var(--tx-3)">연결 안함</div></div>` +
       (_accRepList.length ? _accRepList.map(r => {
         const it = dkReportItemHtml(r);
-        const tags = it.tags + (r.status !== '완료' ? `<span class="dk-rep-tag" style="background:rgba(221,107,32,.15);color:#dd6b20">${escHtml(r.status || '')}</span>` : '') + (r._hasAcc ? '<span class="dk-rep-tag" style="background:rgba(56,161,105,.15);color:#38a169">📑 작성됨</span>' : '');
+        const tags = it.tags + (r.status !== '완료' ? `<span class="dk-rep-tag" style="background:rgba(221,107,32,.15);color:#dd6b20">${escHtml(r.status || '')}</span>` : '') + (r._hasAcc ? '<span class="dk-rep-tag" style="background:rgba(56,161,105,.15);color:#38a169">📑 작성됨</span>' : '') + (r.completion_handler && r.completion_handler !== currentUser?.username ? `<span class="dk-rep-tag" style="background:rgba(113,128,150,.15);color:#718096">처리 ${escHtml(r.completion_handler)}만 작성</span>` : '');
         return `<div class="dk-rep-item${it.trap ? ' trap' : ''}${String(r.id) === String(cur) ? ' sel' : ''}" onclick="accRepPick('${escHtml(String(r.id))}')">
           <div class="r1">${tags}<span>${it.when}</span></div><div class="r2">${it.name}</div></div>`;
       }).join('') : '<div style="padding:14px;text-align:center;color:var(--tx-4);font-size:13px">최근 30일 고장이 없습니다</div>');
@@ -4912,6 +4938,7 @@
     document.getElementById('acc-rep-dd').style.display = 'none';
     if (String(id || '') === String(_accReportId || '')) return;
     const r = _accRepList.find(x => String(x.id) === String(id));
+    if (id && !(await accCanWriteFor(id))) return;
     if (r && r._hasAcc && !confirm('이 고장은 이미 사고보고서가 있어요. 그래도 새로 쓸까요?')) return;
     if (!id) {   // 연결 안함: 새 보고서면 처음 화면으로, 수정 중이면 연결만 풂
       if (!_accEditId) { await openAccidentModal(null); return; }
@@ -4945,6 +4972,8 @@
     const btn = (label, fn, bg) => `<button type="button" onclick="${fn}" style="padding:8px 14px;background:${bg};color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer">${label}</button>`;
     if (ac) {
       el.innerHTML = `<div style="${box}"><div style="flex:1;min-width:160px;font-size:13px;color:#2d3748"><b>📑 사고보고서</b> · <span style="color:#38a169;font-weight:700">✅ 작성됨</span></div>${btn('보고서 보기', `closeModal('report-detail-modal');previewAccident('${ac.id}')`, '#4a5568')}</div>`;
+    } else if (r.completion_handler && r.completion_handler !== currentUser?.username) {   // 12/1: 고장 처리자만 작성
+      el.innerHTML = `<div style="${box}"><div style="flex:1;min-width:160px;font-size:13px;color:${trap ? '#c53030' : '#2d3748'}"><b>📑 사고보고서</b> · 미작성 <span style="color:#718096">(처리한 직원 ${escHtml(r.completion_handler)}만 작성할 수 있어요)</span></div></div>`;
     } else {
       el.innerHTML = `<div style="${box}"><div style="flex:1;min-width:160px;font-size:13px;color:${trap ? '#c53030' : '#2d3748'}"><b>📑 사고보고서</b> ${trap ? '· <b>갇힘정지 — 사고보고서를 작성해 주세요</b>' : '<span style="color:#718096">(필요할 때만)</span>'}</div>${btn('📑 사고보고서 작성', `closeModal('report-detail-modal');openAccidentModal(null,'${escHtml(String(r.id))}')`, trap ? '#c53030' : '#4a5568')}</div>`;
     }
@@ -5052,6 +5081,7 @@
     const v = i => $(i).value.trim() || null;
     return {
       report_id: _accReportId, accident_type: $('ac-type').value, site_name: v('ac-site'), elevator: $('ac-elev').value || null,
+      elevator_no: ($('ac-elev').value && $('ac-elev').selectedOptions[0]?.dataset.no) || null,
       occurred_at: dt, author_position: v('ac-a-pos'), author_name: v('ac-a-name'), author_phone: v('ac-a-phone'),
       where_text: v('ac-where'), who_text: v('ac-who'), what_text: v('ac-what'), how_text: v('ac-how'), why_text: v('ac-why'),
       action_text: $('ac-action').value.replace(/\s+$/, '') || null, managers: accGetMgrs(),
@@ -5062,13 +5092,26 @@
     const d = accCollect();
     if (!d.site_name) { alert('사고현장명을 입력해 주세요.'); return; }
     if (!d.occurred_at) { alert('사고일시를 입력해 주세요.'); return; }
+    // 12/1 사용자: 육하원칙 2)~6) 모두 써야 저장
+    const need = [['ac-where', '2) 어디서'], ['ac-who', '3) 누가'], ['ac-what', '4) 무엇을'], ['ac-how', '5) 어떻게'], ['ac-why', '6) 왜']];
+    const miss = need.filter(([i]) => !document.getElementById(i).value.trim());
+    need.forEach(([i]) => { document.getElementById(i).style.borderColor = ''; });
+    if (miss.length) {
+      miss.forEach(([i]) => { document.getElementById(i).style.borderColor = '#e53e3e'; });
+      const f = document.getElementById(miss[0][0]);
+      f.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => f.focus(), 300);
+      alert('사고 내용을 모두 적어 주세요.\n빠진 칸: ' + miss.map(m => m[1]).join(', ') + (miss.some(m => m[0] === 'ac-why') ? '\n(원인을 아직 모르면 "원인 확인 중"이라고 적어 주세요)' : ''));
+      return;
+    }
     let id = _accEditId;
+    if (d.report_id && !(await accCanWriteFor(d.report_id))) return;
+    const rlsMsg = e => /row-level security/i.test(e.message) ? '❌ 저장할 수 없어요 (연결한 고장의 처리 직원만 작성)' : '❌ 저장 실패: ' + e.message;
     if (id) {
       const { error } = await db.from('accident_reports').update(d).eq('id', id);
-      if (error) { showToast('❌ 저장 실패: ' + error.message); return; }
+      if (error) { showToast(rlsMsg(error)); return; }
     } else {
       const { data, error } = await db.from('accident_reports').insert({ ...d, author_username: currentUser.username }).select('id').single();
-      if (error) { showToast('❌ 저장 실패: ' + error.message); return; }
+      if (error) { showToast(rlsMsg(error)); return; }
       id = data.id; _accEditId = id;
     }
     showToast('✅ 사고보고서를 저장했습니다.');
@@ -5460,14 +5503,15 @@
       db.from('app_bell_reads').select('kind, ref_key, read_at').eq('username', me),
       db.from('inspection_schedules').select('elevator_number, inspection_date, arrival_time, inspection_type, building_name, unit_name, installation_place').gte('inspection_date', from30).lte('inspection_date', end7).order('inspection_date'),
       db.from('inspection_teams').select('id, name, main_inspector, sub_inspector, sub_inspector2'),
-      db.from('reports').select('id, building, elevator, created_at, status').eq('type', '갇힘정지').eq('completion_handler', me).gte('created_at', since).order('created_at', { ascending: false }).limit(100),
+      db.from('reports').select('id, building, elevator, created_at, status').eq('type', '갇힘정지').eq('completion_handler', me).gte('created_at', ACC_TRAP_FROM).order('created_at', { ascending: false }).limit(300),   // 12/1: 기간 제한 없이(11/30 접수분부터) — 미작성은 쓸 때까지 계속
     ]);
-    // ⓪ 📑 갇힘정지 사고보고서 미작성 (11/30) — 작성되면 '✅ 작성됨'으로 지난 알림
+    // ⓪ 📑 갇힘정지 사고보고서 미작성 (11/30) — 작성되면 '✅ 작성됨'으로 지난 알림 (12/1: 고장 연결 보고서는 처리자만 작성)
     const traps = trapRes.data || [];
     if (traps.length) {
-      const has = await accExistSet(traps.map(t => t.id));
+      const has = await accExistSet(traps.map(t => t.id));   // 고장 연결 보고서는 처리자만 쓸 수 있으므로 있으면 곧 본인 것
       traps.forEach(t => {
         const ok = has.has(String(t.id));
+        if (ok && t.created_at < since) return;   // 작성된 건 지난 알림 30일만
         items.push({ kind: 'accident', report_id: t.id, ico: '📑', color: '#c53030', read: ok, sortAt: t.created_at,
           title: `${t.building || ''} ${t.elevator || ''}`.trim(),
           sub: ok ? `✅ 사고보고서 작성됨 · 갇힘정지 ${fmtBellTime(t.created_at)}` : `🆘 갇힘정지 ${fmtBellTime(t.created_at)} · 사고보고서를 작성해 주세요` });
