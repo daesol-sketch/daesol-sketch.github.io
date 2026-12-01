@@ -3662,7 +3662,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.01-1';
+  const APP_VERSION = '2026.12.01-2';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -11703,26 +11703,29 @@
     }
     return '<div style="position:relative;width:794px;height:1122px;overflow:hidden;display:block">'
       + '<img src="data:image/png;base64,' + DAESOL_FORM_B64 + '" style="width:794px;height:1122px;display:block" />'
-      + field(155, 121, 440, 25, esc(d.site_name))
-      + field(601, 121, 147, 25, esc(d.inspector))
-      + field(155, 196, 240, 25, fmtDate(d.occurred_at))
-      + field(318, 196,  65, 25, esc(dkElevLabel(d.elevator)), 'justify-content:center')
-      + field(507, 196,  28, 25, fmtHour(d.received_at), 'justify-content:center')
-      + field(528, 196,  28, 25, fmtMin(d.received_at),  'justify-content:center')
-      + field(684, 196,  25, 25, fmtHour(d.arrived_at), 'justify-content:center')
-      + field(706, 196,  25, 25, fmtMin(d.arrived_at),  'justify-content:center')
-      + field(407, 219,  28, 29, chk(d.passenger_trapped===true),  'justify-content:center;font-size:16px;font-weight:900')
-      + field(464, 219,  28, 29, chk(d.passenger_trapped===false), 'justify-content:center;font-size:16px;font-weight:900')
-      + field(676, 222,  40, 29, fmtHour(d.rescued_at), 'justify-content:center')
-      + field(699, 222,  40, 29, fmtMin(d.rescued_at),  'justify-content:center')
-      + field(155, 254, 200, 25, esc(d.fault_area), pdfFit(d.fault_area, 200, 25, 15))
-      + field(605, 250,  28, 25, chk(d.normal_on_arrival===true),  'justify-content:center;font-size:16px;font-weight:900')
-      + field(656, 250,  28, 25, chk(d.normal_on_arrival===false), 'justify-content:center;font-size:16px;font-weight:900')
-      + field(155, 282, 590, 25, esc(d.fault_cause), pdfFit(d.fault_cause, 590, 25, 15))
+      // 12/1 양식 눈금으로 다시 맞춤: 줄 경계 123|151, 197|225|253|282|310|338 / 칸 146|232|318|413|485|579|665|750
+      //   미리 찍힌 ':' x=532(접수)·708(도착·구출·완료) → 시는 ':' 왼쪽에 오른쪽 정렬, 분은 ':' 오른쪽에 왼쪽 정렬
+      //   체크박스 가운데 x: 갇힘 예 420·아니오 478 / 정상 예 618·아니오 670
+      + field(155, 123, 325, 28, esc(d.site_name), pdfFit(d.site_name, 325, 28, 15))
+      + field(549, 123, 196, 28, esc(d.inspector))
+      + field(146, 197,  86, 28, fmtDate(d.occurred_at), 'justify-content:center;font-size:14px')
+      + field(318, 197,  95, 28, esc(dkElevLabel(d.elevator)), 'justify-content:center')
+      + field(489, 197,  40, 28, fmtHour(d.received_at), 'justify-content:flex-end')
+      + field(537, 197,  40, 28, fmtMin(d.received_at),  'justify-content:flex-start')
+      + field(666, 197,  39, 28, fmtHour(d.arrived_at), 'justify-content:flex-end')
+      + field(713, 197,  36, 28, fmtMin(d.arrived_at),  'justify-content:flex-start')
+      + field(408, 225,  24, 28, chk(d.passenger_trapped===true),  'justify-content:center;font-size:16px;font-weight:900')
+      + field(466, 225,  24, 28, chk(d.passenger_trapped===false), 'justify-content:center;font-size:16px;font-weight:900')
+      + field(666, 225,  39, 28, fmtHour(d.rescued_at), 'justify-content:flex-end')
+      + field(713, 225,  36, 28, fmtMin(d.rescued_at),  'justify-content:flex-start')
+      + field(155, 253, 200, 29, esc(d.fault_area), pdfFit(d.fault_area, 200, 29, 15))
+      + field(606, 253,  24, 29, chk(d.normal_on_arrival===true),  'justify-content:center;font-size:16px;font-weight:900')
+      + field(658, 253,  24, 29, chk(d.normal_on_arrival===false), 'justify-content:center;font-size:16px;font-weight:900')
+      + field(155, 282, 590, 28, esc(d.fault_cause), pdfFit(d.fault_cause, 590, 28, 15))
       + (() => { const rc = (d.repair_content || '').replace(/\s*\n\s*/g, ' / ');   // 칸이 한 줄이라 줄바꿈은 ' / '로
-          return field(155, 311, 420, 25, esc(rc), pdfFit(rc, 420, 25, 15)); })()
-      + field(684, 311,  25, 25, fmtHour(d.completed_at), 'justify-content:center')
-      + field(706, 311,  25, 25, fmtMin(d.completed_at),  'justify-content:center')
+          return field(155, 311, 418, 27, esc(rc), pdfFit(rc, 418, 27, 15)); })()
+      + field(666, 311,  39, 27, fmtHour(d.completed_at), 'justify-content:flex-end')
+      + field(713, 311,  36, 27, fmtMin(d.completed_at),  'justify-content:flex-start')
       + field(225, 347,  28, 22, chk(d.work_type_parts===true && d.parts_free===false), 'justify-content:center;font-size:16px;font-weight:900')
       + field(293, 347,  28, 22, chk(d.work_type_parts===true && d.parts_free===true),  'justify-content:center;font-size:16px;font-weight:900')
       + partsHtml
