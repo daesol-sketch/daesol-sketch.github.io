@@ -1563,6 +1563,18 @@
             <button onclick="addDocketPart()" style="padding:5px 12px;background:var(--btn-bg);color:var(--btn-tx);border:none;border-radius:6px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer">+ 추가</button>
           </div>
         </div>
+        <!-- 무상교체 사유 (대솔이엘 양식 + 무상일 때만, 하나만 고름 — 12/3) -->
+        <div id="dk-free-reason-wrap" style="display:none;margin-bottom:10px;padding:10px;border:1px dashed #276749;border-radius:8px">
+          <div style="font-size:12px;font-weight:600;color:var(--tx-3);margin-bottom:6px">무상교체 사유 <span style="color:#e53e3e">*</span></div>
+          <div id="dk-free-reason-btns" style="display:flex;flex-wrap:wrap;gap:6px">
+            <button type="button" data-r="종합계약" onclick="setDocketFreeReason('종합계약')">종합계약</button>
+            <button type="button" data-r="품질보증기간" onclick="setDocketFreeReason('품질보증기간')">품질보증기간</button>
+            <button type="button" data-r="특약약정" onclick="setDocketFreeReason('특약약정')">특약약정</button>
+            <button type="button" data-r="기타" onclick="setDocketFreeReason('기타')">기타</button>
+          </div>
+          <input type="text" id="dk-free-reason-etc" maxlength="30" placeholder="기타 사유 입력" oninput="this.style.borderColor=''" style="display:none;margin-top:8px;padding:8px 10px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;width:100%;box-sizing:border-box;color:var(--tx);background:var(--bg-card)" />
+          <input type="hidden" id="dk-free-reason" value="" />
+        </div>
         <div id="dk-parts-rows" style="display:grid;gap:8px">
           <!-- 부품 행들이 여기 동적으로 추가됨 -->
         </div>
@@ -3662,7 +3674,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.01-2';
+  const APP_VERSION = '2026.12.03-1';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -11012,6 +11024,7 @@
       docketWorkDetails = [];
       renderDocketWorkDetails();
       setDocketPartsFree(true);
+      dkFreeReasonLoad('');
       document.getElementById('dk-parts-rows').innerHTML = '';
       document.getElementById('dk-parts-empty').style.display = '';
       setDocketPartsChange(false, false);
@@ -11043,6 +11056,7 @@
       docketWorkDetails = Array.isArray(d.work_details) ? d.work_details.slice() : [];
       renderDocketWorkDetails();
       setDocketPartsFree(d.parts_free !== false);
+      dkFreeReasonLoad(d.free_reason);
       document.getElementById('dk-inspector').value = d.inspector || '';
       document.getElementById('dk-customer-name').value = d.customer_name || '';
       document.getElementById('dk-customer-phone').value = d.customer_phone || '';
@@ -11113,6 +11127,38 @@
     document.getElementById('dk-btn-free').style.color      = isFree ? '#fff' : 'var(--tx-3)';
     document.getElementById('dk-btn-paid').style.background = isFree ? 'var(--bg-card)' : '#c05621';
     document.getElementById('dk-btn-paid').style.color      = isFree ? 'var(--tx-3)' : '#fff';
+    dkFreeReasonShow();
+  }
+
+  // 무상교체 사유 (12/3): 대솔이엘 양식 + 무상일 때만 보임, 하나만 고름. 저장값 '종합계약' / '기타:내용'
+  const DK_FREE_REASONS = ['종합계약', '품질보증기간', '특약약정', '기타'];
+  function dkFreeReasonOn() {
+    return _docketType === '대솔이엘' && document.getElementById('dk-parts-free').value === 'true';
+  }
+  function dkFreeReasonShow() {
+    const w = document.getElementById('dk-free-reason-wrap'); if (w) w.style.display = dkFreeReasonOn() ? '' : 'none';
+  }
+  function setDocketFreeReason(r) {
+    document.getElementById('dk-free-reason').value = r || '';
+    document.querySelectorAll('#dk-free-reason-btns button').forEach(b => {
+      const on = b.dataset.r === r;
+      b.style.cssText = 'padding:6px 12px;border-radius:7px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;border:1.5px solid ' + (on ? '#276749' : 'var(--br-mid)') + ';background:' + (on ? '#276749' : 'var(--bg-card)') + ';color:' + (on ? '#fff' : 'var(--tx-3)');
+    });
+    const etc = document.getElementById('dk-free-reason-etc');
+    etc.style.display = r === '기타' ? '' : 'none';
+    if (r === '기타') etc.focus();
+    document.getElementById('dk-free-reason-btns').style.outline = '';
+  }
+  function dkFreeReasonLoad(v) {   // 저장값 → 화면
+    v = v || '';
+    const etc = document.getElementById('dk-free-reason-etc');
+    if (v.startsWith('기타')) { etc.value = v.replace(/^기타:?/, ''); setDocketFreeReason('기타'); etc.blur(); }
+    else { etc.value = ''; setDocketFreeReason(DK_FREE_REASONS.includes(v) ? v : ''); }
+  }
+  function dkFreeReasonValue() {   // 화면 → 저장값 (안 고르면 '')
+    const r = document.getElementById('dk-free-reason').value;
+    if (r !== '기타') return r;
+    return '기타:' + document.getElementById('dk-free-reason-etc').value.trim();
   }
 
   function setDocketTimeNow(prefix) {
@@ -11362,6 +11408,7 @@
       btnDs.style.background = '#276749'; btnDs.style.color = '#fff'; btnDs.style.borderColor = '#276749';
       btnTke.style.background = 'var(--bg-card)'; btnTke.style.color = 'var(--tx-3)'; btnTke.style.borderColor = 'var(--br-mid)';
     }
+    dkFreeReasonShow();
   }
 
   const DK_PARTS_MAX = { TKE: 4, '대솔이엘': 5 };   // 양식 부품 표 줄 수 (11/30 눈금으로 잼)   // PDF 양식의 부품 칸 수 (11/30)
@@ -11494,6 +11541,18 @@
     if (!site) { alert('현장을 선택해주세요.'); return; }
     if (site !== _dkOrigSite && !SITES.some(s => s.name === site)) { alert('현장명을 검색해서 목록에서 선택해주세요.'); document.getElementById('dk-site').focus(); return; }
 
+    // 무상교체 사유 필수 (대솔이엘 + 부품 교체 함 + 무상 — 12/3 사용자)
+    const needFreeReason = document.getElementById('dk-work-parts').checked && dkFreeReasonOn();
+    const freeReason = needFreeReason ? dkFreeReasonValue() : '';
+    if (needFreeReason && (!freeReason || freeReason === '기타:')) {
+      const etcMissing = freeReason === '기타:';
+      const target = etcMissing ? document.getElementById('dk-free-reason-etc') : document.getElementById('dk-free-reason-btns');
+      if (etcMissing) target.style.borderColor = '#e53e3e'; else target.style.outline = '2px solid #e53e3e';
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      alert(etcMissing ? '기타 무상교체 사유를 입력해 주세요.' : '무상교체 사유를 골라 주세요.');
+      return;
+    }
+
     const canvas = document.getElementById('dk-sig-canvas');
     const sigData = isCanvasBlank() ? null : canvas.toDataURL('image/png');
 
@@ -11515,6 +11574,7 @@
       normal_on_arrival: document.getElementById('dk-normal-on-arrival').checked,
       parts: document.getElementById('dk-work-parts').checked ? getDocketParts() : [],
       parts_free: document.getElementById('dk-work-parts').checked ? document.getElementById('dk-parts-free').value === 'true' : null,   // 부품 교체 안 함이면 무상·유상 둘 다 빈칸
+      free_reason: freeReason || null,   // 대솔이엘 + 무상일 때만 (유상·TKE·안 함이면 비움)
       inspector: document.getElementById('dk-inspector').value || null,
       customer_name: document.getElementById('dk-customer-name').value || null,
       customer_phone: document.getElementById('dk-customer-phone').value || null,
@@ -11729,6 +11789,17 @@
       + field(225, 347,  28, 22, chk(d.work_type_parts===true && d.parts_free===false), 'justify-content:center;font-size:16px;font-weight:900')
       + field(293, 347,  28, 22, chk(d.work_type_parts===true && d.parts_free===true),  'justify-content:center;font-size:16px;font-weight:900')
       + partsHtml
+      // 무상교체 사유 줄 (12/3 양식 눈금): ☐ 가운데 x 212·295·403·486, y 757 / '기타 :' 글자 끝 x 529
+      + (() => {
+          const fr = (d.work_type_parts === true && d.parts_free === true) ? (d.free_reason || '') : '';
+          const ck = 'justify-content:center;font-size:16px;font-weight:900';
+          const etcTxt = fr.startsWith('기타') ? fr.replace(/^기타:?/, '') : '';
+          return field(200, 743, 24, 28, chk(fr === '종합계약'), ck)
+            + field(283, 743, 24, 28, chk(fr === '품질보증기간'), ck)
+            + field(391, 743, 24, 28, chk(fr === '특약약정'), ck)
+            + field(474, 743, 24, 28, chk(fr.startsWith('기타')), ck)
+            + field(536, 743, 210, 28, esc(etcTxt), pdfFit(etcTxt, 210, 28, 14));
+        })()
       + field(526, 647, 222, 31, (totalSupply ? totalSupply.toLocaleString() + '원' : ''), 'justify-content:flex-end;padding-right:3px')
       + field(526, 678, 222, 31, (totalVat ? totalVat.toLocaleString() + '원' : ''), 'justify-content:flex-end;padding-right:3px')
       + field(526, 709, 222, 27, ((totalSupply+totalVat) ? (totalSupply+totalVat).toLocaleString() + '원' : ''), 'justify-content:flex-end;padding-right:3px')
