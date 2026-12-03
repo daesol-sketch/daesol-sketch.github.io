@@ -3676,7 +3676,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.03-2';
+  const APP_VERSION = '2026.12.03-3';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -8883,12 +8883,50 @@
     let note = '';
     if (!e.slots.length) note = '가는 날을 눌러 주세요. 여러 날을 고르면 대수를 나눠서 넣습니다.';
     else {
-      note = '→ ' + tmp.days.map(x => (x.date ? `<b style="color:var(--tx)">${roadMD(x.date)}</b>` : '<b style="color:#e53e3e">없는 날</b>') + ` ${x.units}대`).join(', ');
+      // 12/3 사용자: 고른 날마다 대수를 직접 정함 (비워 두면 남은 대수를 자동으로 나눔 — 날짜 칸 창 ✎와 같은 u 값)
+      const inp = 'width:64px;padding:6px 8px;border:1.5px solid var(--br-mid);border-radius:7px;font-size:15px;font-weight:700;font-family:inherit;text-align:center;color:var(--tx);background:var(--bg-card)';
+      note = '<div style="font-weight:700;color:var(--tx-2);margin-bottom:4px">날마다 대수 <span style="font-weight:400;color:var(--tx-3)">(비워 두면 남은 대수를 자동으로 나눔)</span></div>'
+        + tmp.days.map(x => `<div style="display:flex;align-items:center;gap:8px;margin:5px 0">
+            <b style="min-width:76px;font-size:13px;color:${x.date ? 'var(--tx)' : '#e53e3e'}">${x.date ? roadMD(x.date) : '없는 날'}</b>
+            <input type="number" inputmode="numeric" min="1" max="${r.site.units}" class="road-u-inp" data-k="${x.w}-${x.d}" value="${Number.isFinite(x.u) ? x.u : ''}" placeholder="${x.units}" oninput="roadSheetSetU(${x.w},${x.d},this.value)" style="${inp}">
+            <span style="font-size:13px;color:var(--tx-2)">대</span>
+            <span class="road-u-auto" data-k="${x.w}-${x.d}" style="font-size:11px;color:var(--tx-3)">${Number.isFinite(x.u) ? '' : '자동'}</span></div>`).join('')
+        + '<div id="road-sheet-sum" style="margin-top:4px"></div>';
       if (e.slots.length > Math.max(1, r.site.units)) note += `<br><b style="color:#e53e3e">⚠️ ${r.site.units}대 현장이라 ${Math.max(1, r.site.units)}일까지만 고를 수 있습니다.</b>`;
       if (e.cycle === '분기') note += `<br>로드표에 <b style="color:#dd6b20">분기</b> 표시가 붙고, ${ROAD_Q[e.q]}이 아닌 달에는 흐리게 보입니다. (합계엔 포함)`;
       note += '<br>다음 달부터는 같은 순번의 평일(그 달 첫 평일부터 1, 2, 3 …, 휴일은 건너뜀)로 자동으로 채워집니다.';
     }
     document.getElementById('road-sheet-note').innerHTML = note;
+    roadSheetSum();
+  }
+  // 현장 목록 창: 날짜별 대수 입력 (칸을 다시 그리지 않고 자동 값·합계만 고침 — 입력 중 키보드 유지)
+  function roadSheetSetU(w, d, v) {
+    const s = roadEdit?.slots.find(x => x.w === w && x.d === d);
+    if (!s) return;
+    const n = parseInt(v, 10);
+    if (Number.isFinite(n) && n > 0) s.u = n; else delete s.u;
+    roadSheetSum();
+  }
+  function roadSheetSum() {
+    const el = document.getElementById('road-sheet-sum');
+    if (!el || !roadEdit) return;
+    const c = roadCtx, e = roadEdit;
+    const r = c.rows.find(x => x.site.id === e.siteId);
+    const tmp = roadSiteMonth(r.site, { slots: e.slots, cycle: e.cycle, q: e.q }, c.ym, c.weeks);
+    tmp.days.forEach(x => {
+      const k = x.w + '-' + x.d;
+      const i = document.querySelector(`.road-u-inp[data-k="${k}"]`), a = document.querySelector(`.road-u-auto[data-k="${k}"]`);
+      if (i) i.placeholder = x.units;
+      if (a) a.textContent = Number.isFinite(x.u) ? '' : '자동';
+    });
+    const units = r.site.units;
+    const fixed = e.slots.reduce((s, x) => s + (Number.isFinite(x.u) ? x.u : 0), 0);
+    const placed = tmp.days.reduce((s, x) => s + x.units, 0);
+    let msg = `합계 <b style="color:var(--tx)">${placed}</b> / ${units}대`;
+    if (fixed > units) msg += ` <b style="color:#e53e3e">⚠️ ${fixed - units}대 넘습니다 — 저장 안 됨</b>`;
+    else if (tmp.remain > 0) msg += ` <b style="color:#dd6b20">· ${tmp.remain}대 남음 (날짜 미정·남음에 남음)</b>`;
+    else msg += ' <span style="color:#38a169">✓</span>';
+    el.innerHTML = msg;
   }
   async function saveRoadSheet() {
     const e = roadEdit;
