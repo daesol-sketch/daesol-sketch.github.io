@@ -1080,12 +1080,14 @@
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap">
         <h2 style="margin:0">📚 자료실 <span id="library-count" style="font-size:13px;font-weight:400;color:var(--tx-3);margin-left:8px"></span></h2>
         <div style="margin-left:auto;display:none;gap:8px;flex-wrap:wrap;align-items:center" id="library-upload-btns">
-          <select id="library-cat" style="padding:8px 10px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;background:var(--bg-card);color:var(--tx)"></select>
+          <select id="library-cat" onchange="libraryCatSel()" style="padding:8px 10px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;background:var(--bg-card);color:var(--tx)"></select>
+          <select id="library-model" style="display:none;padding:8px 10px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;background:var(--bg-card);color:var(--tx)"></select>
           <button id="library-upload-btn" onclick="document.getElementById('library-input').click()" style="padding:9px 16px;background:#2b6cb0;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer">+ PDF 올리기</button>
         </div>
         <input type="file" id="library-input" accept="application/pdf,.pdf" multiple style="display:none" onchange="uploadLibrary(this)" />
       </div>
       <div id="library-filters" style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center"></div>
+      <div id="library-models" style="display:none;gap:6px;margin:-2px 0 12px;padding:8px 10px;background:var(--bg-high);border-radius:10px;flex-wrap:wrap;align-items:center"></div>
       <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center">
         <input type="text" id="library-search" placeholder="🔍 파일명·메모 검색" oninput="renderLibrary()" style="padding:8px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;flex:1;min-width:200px;background:var(--bg-card);color:var(--tx)" />
         <button onclick="loadLibrary()" style="padding:8px 14px;background:var(--bg-high);border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;cursor:pointer;color:var(--tx)">🔄 새로고침</button>
@@ -3708,7 +3710,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.04-3';
+  const APP_VERSION = '2026.12.04-4';
   const RELEASE_NOTES = [
     { version: '2026.12.04-3', date: '12/4', items: [
       { text: '📚 <b>자료실</b>이 생겼습니다. ☰ 메뉴나 홈 빠른 메뉴에서 열 수 있습니다.' },
@@ -7005,15 +7007,28 @@
   // 분류는 정해 둔 것만 (12/4 사용자 결정). 예전에 다른 이름으로 들어간 게 있으면 뒤에 붙여 보여줌
   const LIB_CATS = ['메뉴얼', '도면', '양식', '안전·교육', '기타'];
   const libCats = () => [...new Set([...LIB_CATS, ...libraryList.map(x => x.category || '기타')])];
+  // 소분류(기종) — 메뉴얼·도면만 (12/4 사용자 지정)
+  const LIB_MODEL_CATS = ['메뉴얼', '도면'];
+  const LIB_MODELS = ['TAC', '현대', '오티스', 'ARD', 'CV', 'DY', 'MC1', 'MC2-Be', 'MHC2'];
+  let libraryModelFilter = '';   // '' = 전체, '__none' = 기종 없음
+  const libHasModel = cat => LIB_MODEL_CATS.includes(cat);
 
   function libraryVisible() {
     const q = (document.getElementById('library-search')?.value || '').trim().toLowerCase();
     let list = libraryList;
     if (libraryFilter) list = list.filter(c => (c.category || '기타') === libraryFilter);
-    if (q) list = list.filter(c => (c.file_name || '').toLowerCase().includes(q) || (c.notes || '').toLowerCase().includes(q));
+    if (libraryFilter && libraryModelFilter) list = list.filter(c => libraryModelFilter === '__none' ? !c.model : c.model === libraryModelFilter);
+    if (q) list = list.filter(c => (c.file_name || '').toLowerCase().includes(q) || (c.notes || '').toLowerCase().includes(q) || (c.model || '').toLowerCase().includes(q));
     return list;
   }
-  function setLibraryFilter(cat) { libraryFilter = cat; librarySelected.clear(); renderLibrary(); }
+  function setLibraryFilter(cat) { libraryFilter = cat; libraryModelFilter = ''; librarySelected.clear(); renderLibrary(); }
+  function setLibraryModelFilter(m) { libraryModelFilter = m; librarySelected.clear(); renderLibrary(); }
+  // 올릴 때 분류가 메뉴얼·도면이면 기종 칸 보이기
+  function libraryCatSel() {
+    const cat = document.getElementById('library-cat').value, s = document.getElementById('library-model');
+    if (!s.options.length) { s.add(new Option('기종 선택', '')); s.options[0].disabled = true; LIB_MODELS.forEach(m => s.add(new Option(m, m))); s.value = ''; }
+    s.style.display = libHasModel(cat) ? '' : 'none';
+  }
   function toggleLibrarySelect(id, checked) { if (checked) librarySelected.add(id); else librarySelected.delete(id); renderLibrary(); }
   function toggleSelectAllLibrary(checked) { libraryVisible().forEach(c => checked ? librarySelected.add(c.id) : librarySelected.delete(c.id)); renderLibrary(); }
   function clearLibrarySelection() { librarySelected.clear(); renderLibrary(); }
@@ -7033,6 +7048,7 @@
     s.innerHTML = '<option value="" disabled>분류 선택</option>';
     LIB_CATS.forEach(c => s.add(new Option('📁 ' + c, c)));
     s.value = LIB_CATS.includes(cur) ? cur : '';
+    libraryCatSel();
   }
 
   async function loadLibrary() {
@@ -7061,6 +7077,16 @@
     const btn = (i, label, n) => `<button class="filter-btn${libraryFilter === (i < 0 ? '' : cats[i]) ? ' active' : ''}" onclick="setLibraryFilter(${i} < 0 ? '' : libCats()[${i}])">${label} <span style="opacity:.7">${n}</span></button>`;
     document.getElementById('library-filters').innerHTML =   // 파일 없는 분류도 늘 보임
       btn(-1, '전체', libraryList.length) + cats.map((c, i) => btn(i, '📁 ' + escHtml(c), libraryList.filter(x => (x.category || '기타') === c).length)).join('');
+    // 메뉴얼·도면을 고르면 아래에 기종 버튼 줄
+    const mEl = document.getElementById('library-models');
+    if (libHasModel(libraryFilter)) {
+      const inCat = libraryList.filter(x => x.category === libraryFilter);
+      const noModel = inCat.filter(x => !x.model).length;
+      const mBtn = (k, label, n) => `<button class="filter-btn${libraryModelFilter === k ? ' active' : ''}" onclick="setLibraryModelFilter('${k}')" style="padding:5px 11px;font-size:12px">${label} <span style="opacity:.7">${n}</span></button>`;
+      mEl.innerHTML = '<span style="font-size:12px;color:var(--tx-3);font-weight:700;margin-right:2px">기종</span>' + mBtn('', '전체', inCat.length) +
+        LIB_MODELS.map(m => mBtn(m, m, inCat.filter(x => x.model === m).length)).join('') + (noModel ? mBtn('__none', '기종 없음', noModel) : '');
+      mEl.style.display = 'flex';
+    } else { mEl.style.display = 'none'; mEl.innerHTML = ''; }
     const list = libraryVisible();
     document.getElementById('library-count').textContent = '총 ' + list.length + '건';
     if (!list.length) {
@@ -7070,7 +7096,7 @@
     el.innerHTML = list.map(c => {
       const size = c.file_size ? (c.file_size > 512 * 1024 ? (c.file_size / 1048576).toFixed(2) + ' MB' : (c.file_size / 1024).toFixed(0) + ' KB') : '';
       const checked = librarySelected.has(c.id);
-      const cat = `<span ${admin ? `onclick="event.stopPropagation();editLibraryCat(${c.id})" title="눌러서 분류 바꾸기" ` : ''}style="background:#1a2a3a;color:#63b3ed;border:1.5px solid #2c4a6a;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:700;margin-right:6px;${admin ? 'cursor:pointer' : ''}">📁 ${escHtml(c.category || '기타')}</span>`;
+      const cat = `<span ${admin ? `onclick="event.stopPropagation();editLibraryCat(${c.id})" title="눌러서 분류·기종 바꾸기" ` : ''}style="background:#1a2a3a;color:#63b3ed;border:1.5px solid #2c4a6a;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:700;margin-right:6px;${admin ? 'cursor:pointer' : ''}">📁 ${escHtml(c.category || '기타')}${libHasModel(c.category) ? ' · ' + (c.model ? escHtml(c.model) : '<span style="color:#f6ad55">기종 없음</span>') : ''}</span>`;
       const note = c.notes
         ? `<div ${admin ? `onclick="event.stopPropagation();editLibraryNotes(${c.id})" title="눌러서 메모 편집" ` : ''}style="font-size:12px;color:var(--tx-2);margin-top:4px;background:var(--bg-high);padding:6px 10px;border-radius:6px;${admin ? 'cursor:pointer' : ''}">📝 ${escHtml(c.notes)}</div>`
         : admin ? `<button onclick="event.stopPropagation();editLibraryNotes(${c.id})" style="font-size:11px;color:var(--tx-4);margin-top:4px;background:none;border:1px dashed var(--br-mid);padding:4px 10px;border-radius:6px;cursor:pointer;font-family:inherit">+ 메모 추가</button>` : '';
@@ -7091,11 +7117,14 @@
     const cat = document.getElementById('library-cat').value;
     if (!files.length) return;
     if (!cat) { alert('먼저 분류를 골라 주세요.'); input.value = ''; return; }
+    const model = libHasModel(cat) ? document.getElementById('library-model').value : null;
+    if (libHasModel(cat) && !model) { alert('[' + cat + ']는 기종도 골라 주세요.'); input.value = ''; return; }
+    const where = cat + (model ? ' · ' + model : '');
     const bad = files.find(f => f.type !== 'application/pdf' && !f.name.toLowerCase().endsWith('.pdf'));
     if (bad) { alert('PDF 파일만 올릴 수 있습니다: ' + bad.name); input.value = ''; return; }
     const big = files.find(f => f.size > 50 * 1024 * 1024);
     if (big) { alert('50MB가 넘는 파일입니다: ' + big.name); input.value = ''; return; }
-    if (files.length > 1 && !confirm(files.length + '개 파일을 [' + cat + ']에 올립니다. 페이지를 닫으면 중단됩니다.\n\n계속할까요?')) { input.value = ''; return; }
+    if (files.length > 1 && !confirm(files.length + '개 파일을 [' + where + ']에 올립니다. 페이지를 닫으면 중단됩니다.\n\n계속할까요?')) { input.value = ''; return; }
     const b = document.getElementById('library-upload-btn');
     b.disabled = true;
     let ok = 0, done = 0, firstError = '';
@@ -7104,7 +7133,7 @@
         const path = Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 8) + '.pdf';
         const { error: upErr } = await db.storage.from('library').upload(path, file, { contentType: 'application/pdf', upsert: false });
         if (upErr) throw upErr;
-        const { error: dbErr } = await db.from('library_files').insert({ category: cat, file_name: file.name, file_path: path, file_size: file.size, uploaded_by: currentUser?.username || null });
+        const { error: dbErr } = await db.from('library_files').insert({ category: cat, model, file_name: file.name, file_path: path, file_size: file.size, uploaded_by: currentUser?.username || null });
         if (dbErr) { await db.storage.from('library').remove([path]); throw dbErr; }
         ok++;
       } catch (e) { if (!firstError) firstError = e?.message || String(e); console.warn('자료실 업로드 실패:', file.name, e); }
@@ -7114,10 +7143,11 @@
     for (let i = 0; i < files.length; i += 5) await Promise.all(files.slice(i, i + 5).map((f, j) => one(f, i + j)));
     b.disabled = false; b.textContent = '+ PDF 올리기'; input.value = '';
     if (firstError) alert('✅ 성공 ' + ok + '건 / ❌ 실패 ' + (files.length - ok) + '건\n\n첫 오류: ' + firstError);
-    else showToast('✅ ' + ok + '건 올렸습니다 [' + cat + ']');
-    libraryFilter = '';
+    else showToast('✅ ' + ok + '건 올렸습니다 [' + where + ']');
+    libraryFilter = ''; libraryModelFilter = '';
     await loadLibrary();
     renderLibraryCatSelect(cat);
+    if (model) document.getElementById('library-model').value = model;
   }
 
   async function libraryUrl(id, download) {
@@ -7167,10 +7197,18 @@
     if (v === null) return;
     const cat = LIB_CATS[parseInt(v, 10) - 1];
     if (!cat) { showToast('1~' + LIB_CATS.length + ' 번호로 입력해 주세요'); return; }
-    if (cat === c.category) return;
-    const { error } = await db.from('library_files').update({ category: cat }).eq('id', id);
+    // 메뉴얼·도면이면 기종도 고름 (그 외 분류는 기종 비움)
+    let model = null;
+    if (libHasModel(cat)) {
+      const mv = prompt('기종 고르기 — 번호를 입력하세요\n\n' + LIB_MODELS.map((x, i) => (i + 1) + '. ' + x).join('\n'), String(LIB_MODELS.indexOf(c.model) + 1 || ''));
+      if (mv === null) return;
+      model = LIB_MODELS[parseInt(mv, 10) - 1];
+      if (!model) { showToast('1~' + LIB_MODELS.length + ' 번호로 입력해 주세요'); return; }
+    }
+    if (cat === c.category && model === (c.model || null)) return;
+    const { error } = await db.from('library_files').update({ category: cat, model }).eq('id', id);
     if (error) { showToast('❌ ' + error.message); return; }
-    c.category = cat; renderLibraryCatSelect(); renderLibrary();
+    c.category = cat; c.model = model; renderLibrary();
   }
 
   let accountsData = [];

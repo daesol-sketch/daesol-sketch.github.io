@@ -36,3 +36,6 @@ create policy library_upload on storage.objects for insert to authenticated
 drop policy if exists library_delete on storage.objects;
 create policy library_delete on storage.objects for delete to authenticated
   using (bucket_id = 'library' and exists (select 1 from accounts a where a.id::text = split_part(auth.email(), '@', 1) and a.role in ('관리자', '마스터')));
+
+-- 12/4 소분류(기종): 메뉴얼·도면만 사용 (TAC/현대/오티스/ARD/CV/DY/MC1/MC2-Be/MHC2)
+alter table public.library_files add column if not exists model text;
