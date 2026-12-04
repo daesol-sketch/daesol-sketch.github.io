@@ -574,6 +574,7 @@
   <button class="drawer-menu-item tab-btn" id="tab-holiday-btn" onclick="switchTab('holiday');closeNavMenu()" style="display:none"><span class="menu-icon ico-red">📅</span> 휴일 관리</button>
   <button class="drawer-menu-item tab-btn" id="tab-call-logs-btn" onclick="switchTab('call-logs');closeNavMenu()" style="display:none"><span class="menu-icon">📞</span> 전화 기록</button>
   <button class="drawer-menu-item tab-btn" id="tab-contracts-btn" onclick="switchTab('contracts');closeNavMenu()" style="display:none"><span class="menu-icon">📄</span> 계약서</button>
+  <button class="drawer-menu-item tab-btn" id="tab-library-btn" onclick="switchTab('library');closeNavMenu()" style="display:none"><span class="menu-icon">📚</span> 자료실</button>
   <button class="drawer-menu-item tab-btn" id="tab-stats-btn" onclick="switchTab('stats');closeNavMenu()" style="display:none"><span class="menu-icon">📊</span> 통계</button>
   <button class="drawer-menu-item tab-btn" id="tab-push-test-btn" onclick="switchTab('push-test');closeNavMenu()" style="display:none"><span class="menu-icon">🔔</span> 알림 테스트</button>
   <button class="drawer-menu-item tab-btn" id="tab-manual-btn" onclick="switchTab('manual');closeNavMenu()" style="display:none"><span class="menu-icon">📘</span> 사용 설명서</button>
@@ -685,6 +686,9 @@
       </button>
       <button class="home-grid-item" onclick="switchTab('contracts')" id="home-gi-contracts" style="display:none">
         <span class="gi-icon">📄</span><span class="gi-label">계약서</span>
+      </button>
+      <button class="home-grid-item" onclick="switchTab('library')" id="home-gi-library" style="display:none">
+        <span class="gi-icon">📚</span><span class="gi-label">자료실</span>
       </button>
       <button class="home-grid-item" onclick="switchTab('stats')" id="home-gi-stats" style="display:none">
         <span class="gi-icon">📊</span><span class="gi-label">통계</span>
@@ -1068,6 +1072,34 @@
         <button onclick="clearContractsSelection()" style="padding:7px 14px;background:none;border:1.5px solid var(--br-mid);border-radius:7px;font-size:13px;font-family:inherit;cursor:pointer;color:var(--tx-3)">선택 해제</button>
       </div>
       <div id="contracts-list"><div class="loading-state">불러오는 중...</div></div>
+    </div>
+  </div>
+  <!-- 📚 자료실 (12/4): 보기 전 직원, 올리기·삭제 관리자·마스터 -->
+  <div class="page" id="page-library">
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+        <h2 style="margin:0">📚 자료실 <span id="library-count" style="font-size:13px;font-weight:400;color:var(--tx-3);margin-left:8px"></span></h2>
+        <div style="margin-left:auto;display:none;gap:8px;flex-wrap:wrap;align-items:center" id="library-upload-btns">
+          <select id="library-cat" onchange="libraryCatChange(this)" style="padding:8px 10px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;background:var(--bg-card);color:var(--tx)"></select>
+          <button id="library-upload-btn" onclick="document.getElementById('library-input').click()" style="padding:9px 16px;background:#2b6cb0;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer">+ PDF 올리기</button>
+        </div>
+        <input type="file" id="library-input" accept="application/pdf,.pdf" multiple style="display:none" onchange="uploadLibrary(this)" />
+      </div>
+      <div id="library-filters" style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center"></div>
+      <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center">
+        <input type="text" id="library-search" placeholder="🔍 파일명·메모 검색" oninput="renderLibrary()" style="padding:8px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;flex:1;min-width:200px;background:var(--bg-card);color:var(--tx)" />
+        <button onclick="loadLibrary()" style="padding:8px 14px;background:var(--bg-high);border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;cursor:pointer;color:var(--tx)">🔄 새로고침</button>
+      </div>
+      <div id="library-action-bar" style="display:none;align-items:center;gap:10px;background:#1a2a3a;border:1.5px solid #2c4a6a;border-radius:10px;padding:10px 16px;margin-bottom:12px;flex-wrap:wrap">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#63b3ed;font-weight:700">
+          <input type="checkbox" id="library-select-all" onchange="toggleSelectAllLibrary(this.checked)" style="width:16px;height:16px;cursor:pointer" />
+          전체 선택
+        </label>
+        <span id="library-selected-count" style="font-size:13px;font-weight:700;color:#63b3ed"></span>
+        <button onclick="deleteSelectedLibrary()" id="library-delete-selected-btn" class="btn-delete" style="margin-left:auto;padding:7px 16px">🗑️ 선택 삭제</button>
+        <button onclick="clearLibrarySelection()" style="padding:7px 14px;background:none;border:1.5px solid var(--br-mid);border-radius:7px;font-size:13px;font-family:inherit;cursor:pointer;color:var(--tx-3)">선택 해제</button>
+      </div>
+      <div id="library-list"><div class="loading-state">불러오는 중...</div></div>
     </div>
   </div>
   <!-- 검사일정 -->
@@ -3676,7 +3708,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.03-3';
+  const APP_VERSION = '2026.12.04-1';
   const RELEASE_NOTES = [
     { version: '2026.11.25-6', date: '11/25', items: [
       { text: '🔁 <b>반복고장현황</b> 카드를 누르면 고장마다 <b>신고 내용·처리 내용</b>을 볼 수 있습니다. (펼친 뒤 <b>[상세 보기]</b>로 접수 내용 전체 확인)' },
@@ -3951,7 +3983,7 @@
   updateClock(); setInterval(updateClock, 1000);
 
   /* ── NAV MENU (사이드 드로어) ── */
-  const TAB_LABELS = { home:'홈', fault:'🔧 고장 관리', duty:'🕐 고장 담당자 현황', mgmt:'🏢 관리현장', sites:'👤 관리', jungong:'📋 준공계', gongsa:'📸 공사팀 사진철', holiday:'📅 휴일 관리', 'insp-calendar':'🗓️ 검사일정', road:'📆 로드표', docket:'📝 서비스다켓', 'call-logs':'📞 전화 기록', contracts:'📄 계약서', stats:'📊 통계', 'push-test':'🔔 알림 테스트', accident:'📑 사고보고서', manual:'📘 사용 설명서' };
+  const TAB_LABELS = { home:'홈', fault:'🔧 고장 관리', duty:'🕐 고장 담당자 현황', mgmt:'🏢 관리현장', sites:'👤 관리', jungong:'📋 준공계', gongsa:'📸 공사팀 사진철', holiday:'📅 휴일 관리', 'insp-calendar':'🗓️ 검사일정', road:'📆 로드표', docket:'📝 서비스다켓', 'call-logs':'📞 전화 기록', contracts:'📄 계약서', library:'📚 자료실', stats:'📊 통계', 'push-test':'🔔 알림 테스트', accident:'📑 사고보고서', manual:'📘 사용 설명서' };
   function toggleNavMenu() {
     if (!currentUser) return;
     document.getElementById('side-drawer').classList.toggle('open');
@@ -4090,6 +4122,7 @@
     if (tab === 'holiday' && currentRole !== '관리자' && currentRole !== '마스터') return;
     if (tab === 'contracts' && currentRole !== '관리자' && currentRole !== '마스터') return;
     if (tab === 'stats' && currentRole !== '관리자' && currentRole !== '마스터') return;
+    if (tab === 'library' && !currentRole) return;
     if (tab === 'mgmt' && !currentRole) return;
     if (tab === 'jungong' && !currentRole) return;
     if (!_isPopState && tab !== _currentHistoryTab) history.pushState({ tab }, '', location.pathname);
@@ -4113,6 +4146,7 @@
     if (tab === 'accident') loadAccidentList();
     if (tab === 'call-logs') loadCallLogs();
     if (tab === 'contracts') loadContracts();
+    if (tab === 'library') loadLibrary();
     if (tab === 'stats') initStatsTab();
     if (tab === 'push-test') loadPushTest();
     if (tab === 'manual') switchManualTab('staff');
@@ -5516,7 +5550,7 @@
       db.from('reports').select('id, building, elevator, confirmed_at, completion_at').eq('status', '완료').eq('completion_handler', me).not('confirmed_at', 'is', null).gte('completion_at', since).limit(300),
       db.from('app_bell_reads').select('kind, ref_key, read_at').eq('username', me),
       db.from('inspection_schedules').select('elevator_number, inspection_date, arrival_time, inspection_type, building_name, unit_name, installation_place').gte('inspection_date', from30).lte('inspection_date', end7).order('inspection_date'),
-      db.from('inspection_teams').select('id, name, main_inspector, sub_inspector, sub_inspector2'),
+      db.from('inspection_teams').select('id, name, team, main_inspector, sub_inspector, sub_inspector2'),
       db.from('reports').select('id, building, elevator, created_at, status').eq('type', '갇힘정지').eq('completion_handler', me).gte('created_at', ACC_TRAP_FROM).order('created_at', { ascending: false }).limit(300),   // 12/1: 기간 제한 없이(11/30 접수분부터) — 미작성은 쓸 때까지 계속
     ]);
     // ⓪ 📑 갇힘정지 사고보고서 미작성 (11/30) — 작성되면 '✅ 작성됨'으로 지난 알림 (12/1: 고장 연결 보고서는 처리자만 작성)
@@ -5588,6 +5622,8 @@
           sub: `${past ? '지난 검사' : b.text} · ${_inspDateLabel(g.date, g.time)}${readAt[key] ? ' · 확인함' : ''}` });
       });
     }
+    // ④ 📆 로드표에서 빠진 현장 (12/4) — 못 읽어도 다른 알림은 그대로
+    try { items.push(...await roadBellItems(myTeams)); } catch (e) { console.warn('로드표 알림 실패:', e); }
     return items;
   }
   function fmtBellTime(iso) {
@@ -5624,7 +5660,7 @@
       return `<div style="font-size:12px;font-weight:800;color:var(--tx-2);margin:10px 2px 6px">${label} <span style="color:#e53e3e">${list.length}</span></div>` + list.map(({ it, i }) => bellItemHtml(it, i)).join('');
     };
     let html = unread.length
-      ? sec('accident', '📑 사고보고서 미작성') + sec('feedback', '🚨 마무리 안 한 고장') + sec('share', '📥 공유받은 고장') + sec('insp', '🗓️ 우리 조 검사 (7일 이내)')
+      ? sec('accident', '📑 사고보고서 미작성') + sec('road', '📆 로드표 확인') + sec('feedback', '🚨 마무리 안 한 고장') + sec('share', '📥 공유받은 고장') + sec('insp', '🗓️ 우리 조 검사 (7일 이내)')
       : '<div style="text-align:center;color:var(--tx-4);padding:22px 0;font-size:14px">새 알림이 없습니다 👍</div>';
     if (read.length) {
       read.sort((a, b) => String(b.it.sortAt).localeCompare(String(a.it.sortAt)));
@@ -5656,6 +5692,9 @@
     } else if (it.kind === 'insp') {
       if (!it.read) await db.from('app_bell_reads').insert({ username: currentUser.username, kind: 'insp', ref_key: it.key });
       goInspDate(it.date);
+    } else if (it.kind === 'road') {   // 그 달 로드표의 '날짜 미정·남음' 목록으로
+      roadTeamId = it.teamId; roadYm = it.ym; roadViewKey = it.teamId + '|' + it.ym; roadView = 'none';
+      switchTab('road');
     }
     updateBell();
   }
@@ -6155,6 +6194,9 @@
     document.getElementById('mn-tab-admin-btn').style.display = isAdmin ? '' : 'none';
     const cBtns = document.getElementById('contracts-upload-btns');
     if (cBtns) cBtns.style.display = isAdmin ? '' : 'none';
+    document.getElementById('tab-library-btn').style.display = (isAdmin || isStaff) ? 'flex' : 'none';   // 📚 자료실 보기 전 직원 (12/4)
+    const lBtns = document.getElementById('library-upload-btns');
+    if (lBtns) lBtns.style.display = isAdmin ? 'flex' : 'none';                                       // 올리기는 관리자·마스터
     document.getElementById('tab-insp-calendar-btn').style.display = (isAdmin || isStaff) ? 'flex' : 'none';
     document.getElementById('tab-road-btn').style.display = (isAdmin || isStaff) ? 'flex' : 'none';
     document.getElementById('tab-mgmt-btn').style.display = (isAdmin || isStaff) ? 'flex' : 'none';
@@ -6182,6 +6224,8 @@
     if (giCallLogs) giCallLogs.style.display = 'flex';
     const giContracts = document.getElementById('home-gi-contracts');
     if (giContracts) giContracts.style.display = isAdmin ? 'flex' : 'none';
+    const giLibrary = document.getElementById('home-gi-library');
+    if (giLibrary) giLibrary.style.display = (isAdmin || isStaff) ? 'flex' : 'none';
     const giStats = document.getElementById('home-gi-stats');
     if (giStats) giStats.style.display = isAdmin ? 'flex' : 'none';
     document.getElementById('sub-tab-done-btn').style.display = 'inline-block';
@@ -6946,6 +6990,186 @@
     showToast('✅ 메모 저장됨');
     c.notes = value;
     renderContracts();
+  }
+
+  /* ── 📚 자료실 (12/4, 계약서 보관함과 같은 방식) ──
+     보기·미리보기·다운로드 = 전 직원 / 올리기·삭제·분류·메모 = 관리자·마스터 (서버 RLS: library_files, 보관함 library)
+     분류는 정해 두지 않고 관리자가 올릴 때 고르거나 새로 만듦 */
+  let libraryList = [], libraryFilter = '', librarySelected = new Set();
+  const libIsAdmin = () => currentRole === '관리자' || currentRole === '마스터';
+  const libCats = () => [...new Set(libraryList.map(x => x.category || '기타'))].sort((a, b) => a.localeCompare(b, 'ko'));
+
+  function libraryVisible() {
+    const q = (document.getElementById('library-search')?.value || '').trim().toLowerCase();
+    let list = libraryList;
+    if (libraryFilter) list = list.filter(c => (c.category || '기타') === libraryFilter);
+    if (q) list = list.filter(c => (c.file_name || '').toLowerCase().includes(q) || (c.notes || '').toLowerCase().includes(q));
+    return list;
+  }
+  function setLibraryFilter(cat) { libraryFilter = cat; librarySelected.clear(); renderLibrary(); }
+  function toggleLibrarySelect(id, checked) { if (checked) librarySelected.add(id); else librarySelected.delete(id); renderLibrary(); }
+  function toggleSelectAllLibrary(checked) { libraryVisible().forEach(c => checked ? librarySelected.add(c.id) : librarySelected.delete(c.id)); renderLibrary(); }
+  function clearLibrarySelection() { librarySelected.clear(); renderLibrary(); }
+  function updateLibraryActionBar() {
+    const bar = document.getElementById('library-action-bar');
+    const ids = libraryVisible().map(c => c.id), sel = ids.filter(id => librarySelected.has(id)).length;
+    if (bar) bar.style.display = libIsAdmin() && librarySelected.size ? 'flex' : 'none';
+    document.getElementById('library-selected-count').textContent = '선택 ' + librarySelected.size + '건';
+    const all = document.getElementById('library-select-all');
+    if (all) { all.checked = ids.length > 0 && sel === ids.length; all.indeterminate = sel > 0 && sel < ids.length; }
+  }
+  // 올릴 분류 고르기 (기존 분류 + 새 분류)
+  function renderLibraryCatSelect(keep) {
+    const s = document.getElementById('library-cat');
+    if (!s) return;
+    const cur = keep || s.value;
+    const cats = [...new Set([...libCats(), ...(cur && cur !== '__new' ? [cur] : [])])].sort((a, b) => a.localeCompare(b, 'ko'));
+    if (!cats.length) cats.push('기타');
+    s.innerHTML = '<option value="" disabled>분류 선택</option><option value="__new">＋ 새 분류 만들기…</option>';
+    cats.forEach(c => s.add(new Option('📁 ' + c, c), s.options.length - 1));   // 이름은 DOM으로 넣어 따옴표 안전
+    s.value = cats.includes(cur) ? cur : '';
+  }
+  function libraryCatChange(s) {
+    if (s.value !== '__new') return;
+    const n = (prompt('새 분류 이름 (예: 매뉴얼, 도면, 양식)') || '').trim().slice(0, 20);
+    renderLibraryCatSelect(n || '');
+  }
+
+  async function loadLibrary() {
+    const el = document.getElementById('library-list');
+    if (!el) return;
+    el.innerHTML = '<div class="loading-state">불러오는 중...</div>';
+    let all = [];
+    for (let from = 0; from < 100000; from += 1000) {
+      const { data, error } = await db.from('library_files').select('*').order('created_at', { ascending: false }).range(from, from + 999);
+      if (error) { el.innerHTML = '<div class="empty-state">❌ ' + escHtml(error.message) + '</div>'; return; }
+      all = all.concat(data || []);
+      if (!data || data.length < 1000) break;
+    }
+    libraryList = all;
+    if (libraryFilter && !libCats().includes(libraryFilter)) libraryFilter = '';
+    renderLibraryCatSelect();
+    renderLibrary();
+  }
+
+  function renderLibrary() {
+    const el = document.getElementById('library-list');
+    if (!el) return;
+    const admin = libIsAdmin();
+    const cats = libCats();
+    // 분류 이름에 따옴표가 있어도 깨지지 않게 순번으로 넘김 (-1 = 전체)
+    const btn = (i, label, n) => `<button class="filter-btn${libraryFilter === (i < 0 ? '' : cats[i]) ? ' active' : ''}" onclick="setLibraryFilter(${i} < 0 ? '' : libCats()[${i}])">${label} <span style="opacity:.7">${n}</span></button>`;
+    document.getElementById('library-filters').innerHTML = cats.length > 1
+      ? btn(-1, '전체', libraryList.length) + cats.map((c, i) => btn(i, '📁 ' + escHtml(c), libraryList.filter(x => (x.category || '기타') === c).length)).join('')
+      : '';
+    const list = libraryVisible();
+    document.getElementById('library-count').textContent = '총 ' + list.length + '건';
+    if (!list.length) {
+      el.innerHTML = '<div class="empty-state"><div class="icon">📚</div>' + (libraryList.length ? '검색 결과 없음' : '올라온 자료가 없습니다.' + (admin ? '<br>오른쪽 위 분류를 고르고 [+ PDF 올리기]로 추가하세요.' : '')) + '</div>';
+      updateLibraryActionBar(); return;
+    }
+    el.innerHTML = list.map(c => {
+      const size = c.file_size ? (c.file_size > 512 * 1024 ? (c.file_size / 1048576).toFixed(2) + ' MB' : (c.file_size / 1024).toFixed(0) + ' KB') : '';
+      const checked = librarySelected.has(c.id);
+      const cat = `<span ${admin ? `onclick="event.stopPropagation();editLibraryCat(${c.id})" title="눌러서 분류 바꾸기" ` : ''}style="background:#1a2a3a;color:#63b3ed;border:1.5px solid #2c4a6a;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:700;margin-right:6px;${admin ? 'cursor:pointer' : ''}">📁 ${escHtml(c.category || '기타')}</span>`;
+      const note = c.notes
+        ? `<div ${admin ? `onclick="event.stopPropagation();editLibraryNotes(${c.id})" title="눌러서 메모 편집" ` : ''}style="font-size:12px;color:var(--tx-2);margin-top:4px;background:var(--bg-high);padding:6px 10px;border-radius:6px;${admin ? 'cursor:pointer' : ''}">📝 ${escHtml(c.notes)}</div>`
+        : admin ? `<button onclick="event.stopPropagation();editLibraryNotes(${c.id})" style="font-size:11px;color:var(--tx-4);margin-top:4px;background:none;border:1px dashed var(--br-mid);padding:4px 10px;border-radius:6px;cursor:pointer;font-family:inherit">+ 메모 추가</button>` : '';
+      return `<div onclick="previewLibrary(${c.id})" style="display:grid;grid-template-columns:${admin ? 'auto ' : ''}1fr auto;gap:10px;padding:14px 16px;background:${checked ? '#1a2a3a' : 'var(--bg-card)'};border:1.5px solid ${checked ? '#2c4a6a' : 'var(--br-mid)'};border-radius:10px;margin-bottom:8px;cursor:pointer">` +
+        (admin ? `<input type="checkbox" ${checked ? 'checked' : ''} onclick="event.stopPropagation()" onchange="toggleLibrarySelect(${c.id},this.checked)" style="width:18px;height:18px;cursor:pointer;margin-top:2px;align-self:start" />` : '') +
+        `<div style="min-width:0"><div style="font-size:14px;font-weight:600;color:var(--tx);margin-bottom:4px;word-break:break-all">${cat}📄 ${escHtml(c.file_name || '')}</div>` +
+        `<div style="font-size:12px;color:var(--tx-3)">📤 ${c.uploaded_by ? escHtml(c.uploaded_by) + ' · ' : ''}${c.created_at ? new Date(c.created_at).toLocaleDateString('ko-KR') : ''}${size ? ' · ' + size : ''}</div>${note}</div>` +
+        `<div style="display:flex;gap:6px;align-items:center">` +
+          `<button onclick="event.stopPropagation();downloadLibrary(${c.id})" style="padding:7px 12px;background:var(--bg-high);border:1.5px solid var(--br-mid);border-radius:7px;font-size:13px;cursor:pointer;color:var(--tx);font-family:inherit">⬇️</button>` +
+          (admin ? `<button onclick="event.stopPropagation();deleteLibrary(${c.id})" class="btn-delete" style="padding:7px 12px">🗑️</button>` : '') +
+        `</div></div>`;
+    }).join('');
+    updateLibraryActionBar();
+  }
+
+  async function uploadLibrary(input) {
+    const files = Array.from(input.files || []);
+    const cat = document.getElementById('library-cat').value;
+    if (!files.length) return;
+    if (!cat || cat === '__new') { alert('먼저 분류를 골라 주세요.'); input.value = ''; return; }
+    const bad = files.find(f => f.type !== 'application/pdf' && !f.name.toLowerCase().endsWith('.pdf'));
+    if (bad) { alert('PDF 파일만 올릴 수 있습니다: ' + bad.name); input.value = ''; return; }
+    const big = files.find(f => f.size > 50 * 1024 * 1024);
+    if (big) { alert('50MB가 넘는 파일입니다: ' + big.name); input.value = ''; return; }
+    if (files.length > 1 && !confirm(files.length + '개 파일을 [' + cat + ']에 올립니다. 페이지를 닫으면 중단됩니다.\n\n계속할까요?')) { input.value = ''; return; }
+    const b = document.getElementById('library-upload-btn');
+    b.disabled = true;
+    let ok = 0, done = 0, firstError = '';
+    const one = async (file, i) => {
+      try {
+        const path = Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 8) + '.pdf';
+        const { error: upErr } = await db.storage.from('library').upload(path, file, { contentType: 'application/pdf', upsert: false });
+        if (upErr) throw upErr;
+        const { error: dbErr } = await db.from('library_files').insert({ category: cat, file_name: file.name, file_path: path, file_size: file.size, uploaded_by: currentUser?.username || null });
+        if (dbErr) { await db.storage.from('library').remove([path]); throw dbErr; }
+        ok++;
+      } catch (e) { if (!firstError) firstError = e?.message || String(e); console.warn('자료실 업로드 실패:', file.name, e); }
+      finally { done++; b.textContent = '올리는 중 ' + done + '/' + files.length + '...'; }
+    };
+    b.textContent = '올리는 중 0/' + files.length + '...';
+    for (let i = 0; i < files.length; i += 5) await Promise.all(files.slice(i, i + 5).map((f, j) => one(f, i + j)));
+    b.disabled = false; b.textContent = '+ PDF 올리기'; input.value = '';
+    if (firstError) alert('✅ 성공 ' + ok + '건 / ❌ 실패 ' + (files.length - ok) + '건\n\n첫 오류: ' + firstError);
+    else showToast('✅ ' + ok + '건 올렸습니다 [' + cat + ']');
+    libraryFilter = '';
+    await loadLibrary();
+    renderLibraryCatSelect(cat);
+  }
+
+  async function libraryUrl(id, download) {
+    const c = libraryList.find(x => x.id === id);
+    if (!c) return null;
+    const { data, error } = await db.storage.from('library').createSignedUrl(c.file_path, 120, download ? { download: c.file_name } : undefined);
+    if (error || !data?.signedUrl) { showToast('❌ ' + (error?.message || '파일을 열지 못했습니다')); return null; }
+    return data.signedUrl;
+  }
+  async function previewLibrary(id) { const u = await libraryUrl(id); if (u) window.open(u, '_blank'); }
+  async function downloadLibrary(id) {
+    const u = await libraryUrl(id, true);
+    if (!u) return;
+    const a = document.createElement('a'); a.href = u; a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove();
+  }
+  async function libraryRemove(items) {
+    const { error: stErr } = await db.storage.from('library').remove(items.map(c => c.file_path).filter(Boolean));
+    if (stErr) console.warn('자료실 파일 삭제 경고:', stErr);
+    const { error } = await db.from('library_files').delete().in('id', items.map(c => c.id));
+    if (error) { showToast('❌ 삭제 실패: ' + error.message); return false; }
+    return true;
+  }
+  async function deleteLibrary(id) {
+    const c = libraryList.find(x => x.id === id);
+    if (!c || !confirm('"' + c.file_name + '" 을(를) 삭제할까요?')) return;
+    if (await libraryRemove([c])) { librarySelected.delete(id); showToast('🗑️ 삭제했습니다'); await loadLibrary(); }
+  }
+  async function deleteSelectedLibrary() {
+    const items = libraryList.filter(c => librarySelected.has(c.id));
+    if (!items.length || !confirm(items.length + '건을 삭제할까요?\n\n되돌릴 수 없습니다.')) return;
+    if (await libraryRemove(items)) { librarySelected.clear(); showToast('🗑️ ' + items.length + '건 삭제했습니다'); await loadLibrary(); }
+  }
+  async function editLibraryNotes(id) {
+    const c = libraryList.find(x => x.id === id);
+    if (!c) return;
+    const v = prompt('메모 (검색에 쓰입니다. 비우면 삭제):', c.notes || '');
+    if (v === null) return;
+    const notes = v.trim() || null;
+    const { error } = await db.from('library_files').update({ notes }).eq('id', id);
+    if (error) { showToast('❌ ' + error.message); return; }
+    c.notes = notes; renderLibrary();
+  }
+  async function editLibraryCat(id) {
+    const c = libraryList.find(x => x.id === id);
+    if (!c) return;
+    const v = prompt('분류 바꾸기 (지금 있는 분류: ' + libCats().join(', ') + ')', c.category || '기타');
+    const cat = (v || '').trim().slice(0, 20);
+    if (!cat || cat === c.category) return;
+    const { error } = await db.from('library_files').update({ category: cat }).eq('id', id);
+    if (error) { showToast('❌ ' + error.message); return; }
+    c.category = cat; renderLibraryCatSelect(); renderLibrary();
   }
 
   let accountsData = [];
@@ -8414,11 +8638,47 @@
 
   // 로드표에 들어가는 현장 (상실·계산서발행용·고장지원(점검 안 함) 빼고)
   const roadSiteOk = x => x.site_type !== '상실' && x.site_type !== '계산서발행용' && x.site_type !== '고장지원';
+  const ROAD_HIDE_TEAMS = [15];   // 15 = 2조(김무겸·정동수) — 11/25 사용자 요청으로 로드표 제외
+
+  // 🔔 로드표 알림 (12/4): 이 달 평일 수가 적어서 지난달 월말(21·22번째 평일)에 넣은 현장이 빠진 조
+  //   로드표가 넘어가는 20일부터 다음 달 기준(roadDefaultYm). 날짜를 다시 넣으면 저절로 사라짐
+  async function roadBellItems(myTeams) {
+    const teams = myTeams.filter(t => t.team !== '상주' && !ROAD_HIDE_TEAMS.includes(t.id));
+    if (!teams.length) return [];
+    const ym = roadDefaultYm(), [y, m] = ym.split('-').map(Number);
+    const { data: hol } = await db.from('holidays').select('date').gte('date', ym + '-01').lt('date', new Date(y, m, 1).toLocaleDateString('sv'));
+    const holidays = {}; (hol || []).forEach(h => { holidays[h.date] = 1; });
+    const weeks = roadWeeks(ym), wd = roadWorkdays(weeks, holidays);
+    const out = [];
+    for (const t of teams) {
+      const { data: sites } = await db.from('managed_sites').select('id, site_type').eq('team_id', t.id);
+      const ids = (sites || []).filter(roadSiteOk).map(x => x.id);
+      if (!ids.length) continue;
+      const plans = [];
+      for (let i = 0; i < ids.length; i += 200) {
+        const { data } = await db.from('road_site_plans').select('site_id, slots, cycle, q_month').in('site_id', ids.slice(i, i + 200));
+        plans.push(...(data || []));
+      }
+      // 이 달에 없는 순번이 있는 현장만 대수 세기
+      const lost = plans.filter(p => Array.isArray(p.slots) && p.slots.some(x => !roadSlotIn(x, weeks, wd).w));
+      if (!lost.length) continue;
+      const { data: el } = await db.from('site_elevators').select('site_id').in('site_id', lost.map(p => p.site_id)).limit(5000);
+      const cnt = {}; (el || []).forEach(e => { cnt[e.site_id] = (cnt[e.site_id] || 0) + 1; });
+      let units = 0;
+      lost.forEach(p => {
+        const r = roadSiteMonth({ units: cnt[p.site_id] || 0 }, { slots: p.slots.map(x => roadSlotIn(x, weeks, wd)), cycle: p.cycle, q: p.q_month || null }, ym, weeks);
+        units += r.days.filter(x => !x.date).reduce((a, x) => a + (x.units || 0), 0);
+      });
+      out.push({ kind: 'road', ym, teamId: t.id, ico: '📆', color: '#e53e3e', read: false, sortAt: ym + '-01',
+        title: `${m}월 로드표 · ${t.name}`,
+        sub: `${m}월은 일하는 평일이 ${wd.length}일뿐이라, 지난달 월말에 넣은 현장 ${lost.length}곳(${units}대)이 빠졌습니다 · 날짜를 다시 넣어 주세요` });
+    }
+    return out;
+  }
   async function loadRoad() {
     if (!inspTeams.length) await loadInspTeams();
     if (!roadYm) roadYm = roadDefaultYm();
     // 상주 조, 로드표에 들어갈 현장이 하나도 없는 조, ROAD_HIDE_TEAMS(사용자 지정)는 안 보임
-    const ROAD_HIDE_TEAMS = [15];   // 15 = 2조(김무겸·정동수) — 11/25 사용자 요청으로 제외
     const { data: tsites } = await db.from('managed_sites').select('team_id, site_type').not('team_id', 'is', null);
     const hasSite = new Set((tsites || []).filter(roadSiteOk).map(x => x.team_id));
     const teams = (roadIsAdmin() ? inspTeams : inspTeams.filter(roadIsMember)).filter(t => t.team !== '상주' && hasSite.has(t.id) && !ROAD_HIDE_TEAMS.includes(t.id));
@@ -8546,10 +8806,14 @@
     const none = c.rows.filter(roadNeeds);
     const cyc = c.rows.filter(r => r.cycle === '분기');
     const holHits = c.rows.filter(r => r.state === 'ok' && r.days.some(x => c.holidays[x.date]));
+    // 이 달 평일 수가 적어서 순번(예: 21·22번째 평일)이 없는 현장 = 지난달 월말에 넣은 현장
+    const lost = c.rows.filter(r => r.state === 'bad');
+    const lostUnits = lost.reduce((a, r) => a + r.days.filter(x => !x.date).reduce((s, x) => s + (x.units || 0), 0), 0);
     const sub = c.sub;
     document.getElementById('road-summary').innerHTML = `<div style="padding:10px 12px;background:var(--bg-high);border:1px solid var(--br);border-radius:10px;font-size:13px;line-height:1.7;color:var(--tx)">
       현장 <b>${c.rows.length}곳 · ${totalUnits}대</b> &nbsp;|&nbsp; 이번 달 점검 <b>${monthUnits}대</b>
       ${none.length ? `<br><span style="color:#e53e3e;font-weight:700">⚠️ 날짜를 정해야 하는 현장 ${none.length}곳</span>` : '<br><span style="color:#38a169;font-weight:700">✅ 모든 현장의 날짜가 정해졌습니다</span>'}
+      ${lost.length ? `<br><a href="#" onclick="roadView='none';renderRoad();return false" style="color:#e53e3e;font-weight:700;text-decoration:none">⚠️ ${+c.ym.slice(5, 7)}월은 일하는 평일이 ${c.wd.length}일뿐이라, 지난달 월말에 넣은 현장 ${lost.length}곳(${lostUnits}대)이 빠졌습니다. 날짜를 다시 넣어 주세요. ›</a>` : ''}
       ${holHits.length ? `<br><span style="color:#dd6b20;font-weight:700">🎌 휴일에 잡힌 현장 ${holHits.length}곳</span>` : ''}
       ${c.noYearHol ? `<br><span style="color:#dd6b20;font-weight:700">📅 ${c.ym.slice(0, 4)}년 휴일이 아직 등록되지 않았습니다${roadIsAdmin() ? ' — <a href="#" onclick="switchTab(\'holiday\',null);return false" style="color:#3182ce">휴일 관리에서 등록</a>' : ' (관리자 등록 전)'}</span>` : ''}
       ${sub ? `<br><span style="color:#3182ce;font-weight:700">📨 제출함 · ${escHtml(sub.submitted_by || '')} ${roadFmt(sub.submitted_at)} (${sub.total}대)</span>` : ''}
