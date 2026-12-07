@@ -3709,7 +3709,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.07-3';
+  const APP_VERSION = '2026.12.07-4';
   const RELEASE_NOTES = [
     { version: '2026.12.04-3', date: '12/4', items: [
       { text: '📚 <b>자료실</b>이 생겼습니다. ☰ 메뉴나 홈 빠른 메뉴에서 열 수 있습니다.' },
@@ -4084,6 +4084,12 @@
     }
     _isPopState = true;
     try {
+      // 12/7 자료실 폴더: 뒤로가기 = 한 단계 위 폴더
+      if (e.state?.tab === 'library') {
+        const l = e.state.lib || ['', ''];
+        if (_currentHistoryTab === 'library') { libGo(l[0], l[1], true); return; }
+        libraryFilter = l[0]; libraryModelFilter = l[1];
+      }
       if (e.state?.tab) {
         if (e.state.tab === 'home') goDashboard();
         else switchTab(e.state.tab, null);
@@ -4132,6 +4138,7 @@
     if (tab === 'mgmt' && !currentRole) return;
     if (tab === 'jungong' && !currentRole) return;
     if (!_isPopState && tab !== _currentHistoryTab) history.pushState({ tab }, '', location.pathname);
+    if (tab === 'library' && !_isPopState) { libraryFilter = ''; libraryModelFilter = ''; }   // 메뉴로 들어오면 맨 위 폴더부터
     _currentHistoryTab = tab;
     recordMenuVisit(tab);
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -7043,8 +7050,11 @@
     return list;
   }
   // 폴더 이동 (검색어는 지움). 관리자는 올리기 칸도 지금 폴더로 맞춰 줌
-  function libGo(cat, sub) {
+  function libGo(cat, sub, fromPop) {
+    const changed = libraryFilter !== (cat || '') || libraryModelFilter !== (sub || '');
     libraryFilter = cat || ''; libraryModelFilter = sub || ''; librarySelected.clear();
+    // 폰 뒤로가기로 위 폴더에 가도록 폴더 이동마다 기록 (뒤로가기로 온 거면 기록 안 함)
+    if (!fromPop && changed && history.state?.tab === 'library') history.pushState({ tab: 'library', lib: [libraryFilter, libraryModelFilter] }, '', location.pathname);
     const se = document.getElementById('library-search'); if (se) se.value = '';
     if (libIsAdmin() && libraryFilter && LIB_CATS.includes(libraryFilter)) {
       renderLibraryCatSelect(libraryFilter);
