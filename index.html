@@ -1087,11 +1087,10 @@
         <input type="file" id="library-input" accept="application/pdf,.pdf" multiple style="display:none" onchange="uploadLibrary(this)" />
       </div>
       <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center">
-        <select id="library-filter-sel" onchange="setLibraryFilter(this.value)" style="padding:8px 10px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;background:var(--bg-card);color:var(--tx);font-weight:700"></select>
-        <select id="library-model-sel" onchange="setLibraryModelFilter(this.value)" style="display:none;padding:8px 10px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;background:var(--bg-card);color:var(--tx);font-weight:700"></select>
-        <input type="text" id="library-search" placeholder="🔍 파일명·메모 검색" oninput="renderLibrary()" style="padding:8px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;flex:1;min-width:200px;background:var(--bg-card);color:var(--tx)" />
+        <input type="text" id="library-search" placeholder="🔍 전체 파일명·메모 검색" oninput="renderLibrary()" style="padding:8px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;flex:1;min-width:200px;background:var(--bg-card);color:var(--tx)" />
         <button onclick="loadLibrary()" style="padding:8px 14px;background:var(--bg-high);border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;cursor:pointer;color:var(--tx)">🔄 새로고침</button>
       </div>
+      <div id="library-crumb" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:-4px 0 12px;font-size:14px;font-weight:700;color:var(--tx-3)"></div>
       <div id="library-action-bar" style="display:none;align-items:center;gap:10px;background:#1a2a3a;border:1.5px solid #2c4a6a;border-radius:10px;padding:10px 16px;margin-bottom:12px;flex-wrap:wrap">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#63b3ed;font-weight:700">
           <input type="checkbox" id="library-select-all" onchange="toggleSelectAllLibrary(this.checked)" style="width:16px;height:16px;cursor:pointer" />
@@ -3710,7 +3709,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.07-2';
+  const APP_VERSION = '2026.12.07-3';
   const RELEASE_NOTES = [
     { version: '2026.12.04-3', date: '12/4', items: [
       { text: '📚 <b>자료실</b>이 생겼습니다. ☰ 메뉴나 홈 빠른 메뉴에서 열 수 있습니다.' },
@@ -7031,16 +7030,60 @@
     });
   }
 
+  const libQuery = () => (document.getElementById('library-search')?.value || '').trim().toLowerCase();
+  // 12/7 폴더 보기: 검색어 없고 (맨 위 이거나, 하위 폴더 있는 기종 안이면) 폴더를 보여 줌
+  const libShowingFolders = () => !libQuery() && (!libraryFilter || (libHasModel(libraryFilter) && !libraryModelFilter));
   function libraryVisible() {
-    const q = (document.getElementById('library-search')?.value || '').trim().toLowerCase();
+    const q = libQuery();
+    if (libShowingFolders()) return [];
     let list = libraryList;
+    if (q) return list.filter(c => (c.file_name || '').toLowerCase().includes(q) || (c.notes || '').toLowerCase().includes(q) || (c.model || '').toLowerCase().includes(q) || (c.category || '').toLowerCase().includes(q));   // 검색은 전체에서
     if (libraryFilter) list = list.filter(c => (c.category || '기타') === libraryFilter);
     if (libraryFilter && libraryModelFilter) list = list.filter(c => libraryModelFilter === '__none' ? !c.model : c.model === libraryModelFilter);
-    if (q) list = list.filter(c => (c.file_name || '').toLowerCase().includes(q) || (c.notes || '').toLowerCase().includes(q) || (c.model || '').toLowerCase().includes(q));
     return list;
   }
-  function setLibraryFilter(cat) { libraryFilter = cat; libraryModelFilter = ''; librarySelected.clear(); renderLibrary(); }
-  function setLibraryModelFilter(m) { libraryModelFilter = m; librarySelected.clear(); renderLibrary(); }
+  // 폴더 이동 (검색어는 지움). 관리자는 올리기 칸도 지금 폴더로 맞춰 줌
+  function libGo(cat, sub) {
+    libraryFilter = cat || ''; libraryModelFilter = sub || ''; librarySelected.clear();
+    const se = document.getElementById('library-search'); if (se) se.value = '';
+    if (libIsAdmin() && libraryFilter && LIB_CATS.includes(libraryFilter)) {
+      renderLibraryCatSelect(libraryFilter);
+      if (libraryModelFilter && libSubs(libraryFilter).includes(libraryModelFilter)) document.getElementById('library-model').value = libraryModelFilter;
+    }
+    renderLibrary();
+    document.getElementById('page-library')?.scrollIntoView({ block: 'start' });
+  }
+  function setLibraryFilter(cat) { libGo(cat, ''); }
+  function setLibraryModelFilter(m) { libGo(libraryFilter, m); }
+  // 폴더 칸 (이름에 따옴표가 있어도 안전하게 순번으로 넘김)
+  function libFolderTile(name, n, onclick) {
+    return `<div onclick="${onclick}" style="cursor:pointer;background:var(--bg-high);border:1.5px solid var(--br-mid);border-radius:12px;padding:10px 6px;text-align:center;${n ? '' : 'opacity:.45'}">` +
+      `<div style="font-size:26px;line-height:1">📁</div><div style="font-size:13px;font-weight:700;color:var(--tx);margin-top:6px;word-break:keep-all">${escHtml(name)}</div>` +
+      `<div style="font-size:12px;color:var(--tx-3);margin-top:2px">${n}건</div></div>`;
+  }
+  const libGrid = html => `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-bottom:16px">${html}</div>`;
+  const libHead = t => `<div style="font-size:12px;font-weight:700;color:var(--tx-3);margin:0 0 8px 2px">${t}</div>`;
+  function renderLibraryFolders(el) {
+    const cnt = c => libraryList.filter(x => (x.category || '기타') === c).length;
+    if (!libraryFilter) {
+      const cats = libCats(), tile = c => libFolderTile(c, cnt(c), `libGo(libCats()[${cats.indexOf(c)}])`);
+      el.innerHTML = libHead('🔧 기종별 (메뉴얼·도면)') + libGrid(cats.filter(c => LIB_GROUP1.includes(c)).map(tile).join('')) +
+        libHead('📁 그 밖의 자료') + libGrid(cats.filter(c => !LIB_GROUP1.includes(c)).map(tile).join(''));
+      return;
+    }
+    const inCat = libraryList.filter(x => x.category === libraryFilter), subs = libSubs(libraryFilter), noModel = inCat.filter(x => !x.model).length;
+    el.innerHTML = libGrid(subs.map((m, i) => libFolderTile(m, inCat.filter(x => x.model === m).length, `libGo(libraryFilter, libSubs(libraryFilter)[${i}])`)).join('') +
+      (noModel ? libFolderTile(libSubLabel(libraryFilter) + ' 없음', noModel, `libGo(libraryFilter, '__none')`) : ''));
+  }
+  function renderLibraryCrumb() {
+    const el = document.getElementById('library-crumb');
+    if (!el) return;
+    const q = libQuery(), a = (t, js) => `<span onclick="${js}" style="cursor:pointer;color:#63b3ed">${t}</span>`, sep = '<span>›</span>';
+    if (q) { el.innerHTML = '🔍 전체에서 검색 중 ' + a('✕ 검색 지우기', "document.getElementById('library-search').value='';renderLibrary()"); return; }
+    if (!libraryFilter) { el.innerHTML = '📚 자료실'; return; }
+    const subName = libraryModelFilter === '__none' ? libSubLabel(libraryFilter) + ' 없음' : libraryModelFilter;
+    el.innerHTML = a('← 📚 자료실', 'libGo()') + sep + (libraryModelFilter ? a(escHtml(libraryFilter), 'libGo(libraryFilter)') + sep + '<span style="color:var(--tx)">' + escHtml(subName) + '</span>' : '<span style="color:var(--tx)">' + escHtml(libraryFilter) + '</span>');
+  }
   // 올릴 때 분류에 소분류가 있으면 기종 칸 보이기 (분류마다 목록이 달라 매번 다시 채움)
   function libraryCatSel() {
     const cat = document.getElementById('library-cat').value, s = document.getElementById('library-model');
@@ -7095,26 +7138,16 @@
     const el = document.getElementById('library-list');
     if (!el) return;
     const admin = libIsAdmin();
-    // 분류·기종 고르는 칸 (12/7: 버튼 두 줄 → 고르는 칸 두 개로 간단하게). 값은 new Option으로 넣어 따옴표 안전
-    const fSel = document.getElementById('library-filter-sel');
-    fSel.innerHTML = ''; fSel.add(new Option('📚 전체 (' + libraryList.length + ')', ''));
-    libFillGroups(fSel, libCats(), c => c + ' (' + libraryList.filter(x => (x.category || '기타') === c).length + ')');
-    fSel.value = libraryFilter;
-    const mSel = document.getElementById('library-model-sel');
-    mSel.innerHTML = '';
-    if (libHasModel(libraryFilter)) {
-      const inCat = libraryList.filter(x => x.category === libraryFilter);
-      const noModel = inCat.filter(x => !x.model).length;
-      mSel.add(new Option(libSubLabel(libraryFilter) + ': 전체 (' + inCat.length + ')', ''));
-      libSubs(libraryFilter).forEach(m => mSel.add(new Option(m + ' (' + inCat.filter(x => x.model === m).length + ')', m)));
-      if (noModel) mSel.add(new Option(libSubLabel(libraryFilter) + ' 없음 (' + noModel + ')', '__none'));
-      mSel.value = libraryModelFilter; if (mSel.value !== libraryModelFilter) { libraryModelFilter = ''; mSel.value = ''; }
-      mSel.style.display = '';
-    } else mSel.style.display = 'none';
+    // 12/7 폴더 보기 (고르는 칸 두 개 → 폴더). 맨 위 = 기종·분류 폴더, 기종 안 = 메뉴얼·도면 폴더, 그 안 = 파일
+    renderLibraryCrumb();
+    if (libShowingFolders()) {
+      document.getElementById('library-count').textContent = '총 ' + (libraryFilter ? libraryList.filter(x => x.category === libraryFilter).length : libraryList.length) + '건';
+      renderLibraryFolders(el); updateLibraryActionBar(); return;
+    }
     const list = libraryVisible();
     document.getElementById('library-count').textContent = '총 ' + list.length + '건';
     if (!list.length) {
-      el.innerHTML = '<div class="empty-state"><div class="icon">📚</div>' + (libraryList.length ? '검색 결과 없음' : '올라온 자료가 없습니다.' + (admin ? '<br>오른쪽 위 분류를 고르고 [+ PDF 올리기]로 추가하세요.' : '')) + '</div>';
+      el.innerHTML = '<div class="empty-state"><div class="icon">📂</div>' + (libQuery() ? '검색 결과 없음' : '이 폴더에 자료가 없습니다.' + (admin ? '<br>오른쪽 위 [+ PDF 올리기]로 이 폴더에 추가하세요.' : '')) + '</div>';
       updateLibraryActionBar(); return;
     }
     el.innerHTML = list.map(c => {
@@ -7168,7 +7201,7 @@
     b.disabled = false; b.textContent = '+ PDF 올리기'; input.value = '';
     if (firstError) alert('✅ 성공 ' + ok + '건 / ❌ 실패 ' + (files.length - ok) + '건\n\n첫 오류: ' + firstError);
     else showToast('✅ ' + ok + '건 올렸습니다 [' + where + ']');
-    libraryFilter = ''; libraryModelFilter = '';
+    libraryFilter = cat; libraryModelFilter = model || '';   // 올린 폴더로 들어가서 보여 줌
     await loadLibrary();
     renderLibraryCatSelect(cat);
     if (model) document.getElementById('library-model').value = model;
