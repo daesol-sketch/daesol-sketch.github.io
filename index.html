@@ -1086,9 +1086,9 @@
         </div>
         <input type="file" id="library-input" accept="application/pdf,.pdf" multiple style="display:none" onchange="uploadLibrary(this)" />
       </div>
-      <div id="library-filters" style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center"></div>
-      <div id="library-models" style="display:none;gap:6px;margin:-2px 0 12px;padding:8px 10px;background:var(--bg-high);border-radius:10px;flex-wrap:wrap;align-items:center"></div>
       <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center">
+        <select id="library-filter-sel" onchange="setLibraryFilter(this.value)" style="padding:8px 10px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;background:var(--bg-card);color:var(--tx);font-weight:700"></select>
+        <select id="library-model-sel" onchange="setLibraryModelFilter(this.value)" style="display:none;padding:8px 10px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;background:var(--bg-card);color:var(--tx);font-weight:700"></select>
         <input type="text" id="library-search" placeholder="🔍 파일명·메모 검색" oninput="renderLibrary()" style="padding:8px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;flex:1;min-width:200px;background:var(--bg-card);color:var(--tx)" />
         <button onclick="loadLibrary()" style="padding:8px 14px;background:var(--bg-high);border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;cursor:pointer;color:var(--tx)">🔄 새로고침</button>
       </div>
@@ -3710,7 +3710,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.04-6';
+  const APP_VERSION = '2026.12.07-1';
   const RELEASE_NOTES = [
     { version: '2026.12.04-3', date: '12/4', items: [
       { text: '📚 <b>자료실</b>이 생겼습니다. ☰ 메뉴나 홈 빠른 메뉴에서 열 수 있습니다.' },
@@ -7005,13 +7005,14 @@
   let libraryList = [], libraryFilter = '', librarySelected = new Set();
   const libIsAdmin = () => currentRole === '관리자' || currentRole === '마스터';
   // 분류는 정해 둔 것만 (12/4 사용자 결정). 예전에 다른 이름으로 들어간 게 있으면 뒤에 붙여 보여줌
-  const LIB_CATS = ['메뉴얼', '도면', '양식', '안전·교육', '신규현장보고서', '기타'];
+  const LIB_CATS = ['메뉴얼', '도면', '인버터', '양식', '안전·교육', '신규현장보고서', '기타'];
   const libCats = () => [...new Set([...LIB_CATS, ...libraryList.map(x => x.category || '기타')])];
-  // 소분류(기종) — 메뉴얼·도면만 (12/4 사용자 지정)
-  const LIB_MODEL_CATS = ['메뉴얼', '도면'];
-  const LIB_MODELS = ['TAC', 'MHC2', 'MC2-Be', 'DY', 'CV', 'MC1', '오티스', '현대', 'ARD', '도어컨트롤'];
+  // 소분류(기종) — 메뉴얼·도면 (12/4), 인버터 CPIW·CPIK (12/7 사용자 지정)
+  const LIB_MODELS = ['TAC', 'MHC2', 'MC2-Be', 'DY', 'CV', 'MC1', '오티스', '현대', 'ARD', '도어컨트롤', 'E/S'];
+  const LIB_SUBS = { '메뉴얼': LIB_MODELS, '도면': LIB_MODELS, '인버터': ['CPIW', 'CPIK'] };
   let libraryModelFilter = '';   // '' = 전체, '__none' = 기종 없음
-  const libHasModel = cat => LIB_MODEL_CATS.includes(cat);
+  const libHasModel = cat => !!LIB_SUBS[cat];
+  const libSubs = cat => LIB_SUBS[cat] || [];
 
   function libraryVisible() {
     const q = (document.getElementById('library-search')?.value || '').trim().toLowerCase();
@@ -7023,11 +7024,16 @@
   }
   function setLibraryFilter(cat) { libraryFilter = cat; libraryModelFilter = ''; librarySelected.clear(); renderLibrary(); }
   function setLibraryModelFilter(m) { libraryModelFilter = m; librarySelected.clear(); renderLibrary(); }
-  // 올릴 때 분류가 메뉴얼·도면이면 기종 칸 보이기
+  // 올릴 때 분류에 소분류가 있으면 기종 칸 보이기 (분류마다 목록이 달라 매번 다시 채움)
   function libraryCatSel() {
     const cat = document.getElementById('library-cat').value, s = document.getElementById('library-model');
-    if (!s.options.length) { s.add(new Option('기종 선택', '')); s.options[0].disabled = true; LIB_MODELS.forEach(m => s.add(new Option(m, m))); s.value = ''; }
-    s.style.display = libHasModel(cat) ? '' : 'none';
+    const subs = libSubs(cat), cur = s.value;
+    if (s.dataset.cat !== cat) {
+      s.innerHTML = ''; s.add(new Option('기종 선택', '')); s.options[0].disabled = true;
+      subs.forEach(m => s.add(new Option(m, m)));
+      s.value = subs.includes(cur) ? cur : ''; s.dataset.cat = cat;
+    }
+    s.style.display = subs.length ? '' : 'none';
   }
   function toggleLibrarySelect(id, checked) { if (checked) librarySelected.add(id); else librarySelected.delete(id); renderLibrary(); }
   function toggleSelectAllLibrary(checked) { libraryVisible().forEach(c => checked ? librarySelected.add(c.id) : librarySelected.delete(c.id)); renderLibrary(); }
@@ -7072,21 +7078,22 @@
     const el = document.getElementById('library-list');
     if (!el) return;
     const admin = libIsAdmin();
-    const cats = libCats();
-    // 분류 이름에 따옴표가 있어도 깨지지 않게 순번으로 넘김 (-1 = 전체)
-    const btn = (i, label, n) => `<button class="filter-btn${libraryFilter === (i < 0 ? '' : cats[i]) ? ' active' : ''}" onclick="setLibraryFilter(${i} < 0 ? '' : libCats()[${i}])">${label} <span style="opacity:.7">${n}</span></button>`;
-    document.getElementById('library-filters').innerHTML =   // 파일 없는 분류도 늘 보임
-      btn(-1, '전체', libraryList.length) + cats.map((c, i) => btn(i, '📁 ' + escHtml(c), libraryList.filter(x => (x.category || '기타') === c).length)).join('');
-    // 메뉴얼·도면을 고르면 아래에 기종 버튼 줄
-    const mEl = document.getElementById('library-models');
+    // 분류·기종 고르는 칸 (12/7: 버튼 두 줄 → 고르는 칸 두 개로 간단하게). 값은 new Option으로 넣어 따옴표 안전
+    const fSel = document.getElementById('library-filter-sel');
+    fSel.innerHTML = ''; fSel.add(new Option('📁 전체 (' + libraryList.length + ')', ''));
+    libCats().forEach(c => fSel.add(new Option('📁 ' + c + ' (' + libraryList.filter(x => (x.category || '기타') === c).length + ')', c)));
+    fSel.value = libraryFilter;
+    const mSel = document.getElementById('library-model-sel');
+    mSel.innerHTML = '';
     if (libHasModel(libraryFilter)) {
       const inCat = libraryList.filter(x => x.category === libraryFilter);
       const noModel = inCat.filter(x => !x.model).length;
-      const mBtn = (k, label, n) => `<button class="filter-btn${libraryModelFilter === k ? ' active' : ''}" onclick="setLibraryModelFilter('${k}')" style="padding:5px 11px;font-size:12px">${label} <span style="opacity:.7">${n}</span></button>`;
-      mEl.innerHTML = '<span style="font-size:12px;color:var(--tx-3);font-weight:700;margin-right:2px">기종</span>' + mBtn('', '전체', inCat.length) +
-        LIB_MODELS.map(m => mBtn(m, m, inCat.filter(x => x.model === m).length)).join('') + (noModel ? mBtn('__none', '기종 없음', noModel) : '');
-      mEl.style.display = 'flex';
-    } else { mEl.style.display = 'none'; mEl.innerHTML = ''; }
+      mSel.add(new Option('기종: 전체 (' + inCat.length + ')', ''));
+      libSubs(libraryFilter).forEach(m => mSel.add(new Option(m + ' (' + inCat.filter(x => x.model === m).length + ')', m)));
+      if (noModel) mSel.add(new Option('기종 없음 (' + noModel + ')', '__none'));
+      mSel.value = libraryModelFilter; if (mSel.value !== libraryModelFilter) { libraryModelFilter = ''; mSel.value = ''; }
+      mSel.style.display = '';
+    } else mSel.style.display = 'none';
     const list = libraryVisible();
     document.getElementById('library-count').textContent = '총 ' + list.length + '건';
     if (!list.length) {
@@ -7197,13 +7204,14 @@
     if (v === null) return;
     const cat = LIB_CATS[parseInt(v, 10) - 1];
     if (!cat) { showToast('1~' + LIB_CATS.length + ' 번호로 입력해 주세요'); return; }
-    // 메뉴얼·도면이면 기종도 고름 (그 외 분류는 기종 비움)
+    // 소분류 있는 분류면 기종도 고름 (그 외 분류는 기종 비움)
     let model = null;
     if (libHasModel(cat)) {
-      const mv = prompt('기종 고르기 — 번호를 입력하세요\n\n' + LIB_MODELS.map((x, i) => (i + 1) + '. ' + x).join('\n'), String(LIB_MODELS.indexOf(c.model) + 1 || ''));
+      const subs = libSubs(cat);
+      const mv = prompt('기종 고르기 — 번호를 입력하세요\n\n' + subs.map((x, i) => (i + 1) + '. ' + x).join('\n'), String(subs.indexOf(c.model) + 1 || ''));
       if (mv === null) return;
-      model = LIB_MODELS[parseInt(mv, 10) - 1];
-      if (!model) { showToast('1~' + LIB_MODELS.length + ' 번호로 입력해 주세요'); return; }
+      model = subs[parseInt(mv, 10) - 1];
+      if (!model) { showToast('1~' + subs.length + ' 번호로 입력해 주세요'); return; }
     }
     if (cat === c.category && model === (c.model || null)) return;
     const { error } = await db.from('library_files').update({ category: cat, model }).eq('id', id);
