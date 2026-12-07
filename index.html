@@ -303,6 +303,8 @@
     .bell-btn { position: relative; background: none; border: none; font-size: 21px; line-height: 1; cursor: pointer; padding: 2px 4px; opacity: .45; filter: grayscale(1); transition: opacity .2s; }
     .bell-btn.on { opacity: 1; filter: none; animation: bellShake 1.6s ease-in-out 2; }
     .bell-badge { position: absolute; top: -6px; right: -8px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #e53e3e; color: #fff; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; font-family: inherit; }
+    @keyframes roadSubPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(221,107,32,.7) } 50% { box-shadow: 0 0 0 6px rgba(221,107,32,0) } }
+    .road-sub-need { background: #dd6b20 !important; animation: roadSubPulse 1.4s infinite; }
     @keyframes bellShake { 0%,100% { transform: rotate(0) } 10%,30% { transform: rotate(-14deg) } 20%,40% { transform: rotate(14deg) } 50% { transform: rotate(0) } }
     .bell-item { display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; margin-bottom: 7px; border: 1px solid var(--br); border-left: 4px solid var(--bc, #3182ce); border-radius: 9px; background: var(--bg-high); cursor: pointer; }
     .bell-item:active { opacity: .7; }
@@ -3709,7 +3711,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.07-5';
+  const APP_VERSION = '2026.12.07-6';
   const RELEASE_NOTES = [
     { version: '2026.12.04-3', date: '12/4', items: [
       { text: '📚 <b>자료실</b>이 생겼습니다. ☰ 메뉴나 홈 빠른 메뉴에서 열 수 있습니다.' },
@@ -8937,6 +8939,10 @@
     const lost = c.rows.filter(r => r.state === 'bad');
     const lostUnits = lost.reduce((a, r) => a + r.days.filter(x => !x.date).reduce((s, x) => s + (x.units || 0), 0), 0);
     const sub = c.sub;
+    // 12/7: 날짜 다 넣고 제출 안 함 / 제출 후 대수 바뀜 → 주황 안내 + 제출 버튼 깜빡임 (제출할 수 있는 사람에게만)
+    const canSub = roadCanEdit();
+    const subNeed = canSub && !sub && !none.length && c.rows.length > 0;
+    const subChanged = canSub && !!sub && sub.total !== monthUnits;
     document.getElementById('road-summary').innerHTML = `<div style="padding:10px 12px;background:var(--bg-high);border:1px solid var(--br);border-radius:10px;font-size:13px;line-height:1.7;color:var(--tx)">
       현장 <b>${c.rows.length}곳 · ${totalUnits}대</b> &nbsp;|&nbsp; 이번 달 점검 <b>${monthUnits}대</b>
       ${none.length ? `<br><span style="color:#e53e3e;font-weight:700">⚠️ 날짜를 정해야 하는 현장 ${none.length}곳</span>` : '<br><span style="color:#38a169;font-weight:700">✅ 모든 현장의 날짜가 정해졌습니다</span>'}
@@ -8944,11 +8950,15 @@
       ${holHits.length ? `<br><span style="color:#dd6b20;font-weight:700">🎌 휴일에 잡힌 현장 ${holHits.length}곳</span>` : ''}
       ${c.noYearHol ? `<br><span style="color:#dd6b20;font-weight:700">📅 ${c.ym.slice(0, 4)}년 휴일이 아직 등록되지 않았습니다${roadIsAdmin() ? ' — <a href="#" onclick="switchTab(\'holiday\',null);return false" style="color:#3182ce">휴일 관리에서 등록</a>' : ' (관리자 등록 전)'}</span>` : ''}
       ${sub ? `<br><span style="color:#3182ce;font-weight:700">📨 제출함 · ${escHtml(sub.submitted_by || '')} ${roadFmt(sub.submitted_at)} (${sub.total}대)</span>` : ''}
+      ${subChanged ? `<br><span style="color:#dd6b20;font-weight:700">⚠️ 제출 후 바뀜 (제출 ${sub.total}대 → 지금 ${monthUnits}대) — 맨 아래 [다시 제출]을 눌러 주세요</span>` : ''}
+      ${subNeed ? '<br><span style="color:#dd6b20;font-weight:700">⚠️ 아직 제출하지 않았습니다 — 맨 아래 [제출]을 눌러 주세요</span>' : ''}
     </div>`;
     const tabs = [['cal', '📅 달력'], ['list', `현장 목록 ${c.rows.length}`], ['none', `날짜 미정·남음 ${none.length}`], ['cycle', `분기 ${cyc.length}`]];
     document.getElementById('road-tabs').innerHTML = tabs.map(([k, label]) =>
       `<button type="button" onclick="roadView='${k}';renderRoad()" style="padding:6px 12px;border-radius:16px;border:1.5px solid ${roadView === k ? '#2b6cb0' : 'var(--br-mid)'};background:${roadView === k ? '#2b6cb0' : 'var(--bg-card)'};color:${roadView === k ? 'white' : 'var(--tx)'};font-size:12px;font-weight:${roadView === k ? 700 : 500};font-family:inherit;cursor:pointer">${label}</button>`).join('');
-    document.getElementById('road-submit-btn').textContent = sub ? '다시 제출' : '제출';
+    const sb = document.getElementById('road-submit-btn');
+    sb.textContent = sub ? '다시 제출' : '제출';
+    sb.classList.toggle('road-sub-need', subNeed || subChanged);
     if (roadView === 'cal' || roadView === 'preview') { document.getElementById('road-body').innerHTML = roadPreviewHtml(c, roadCanEdit()); return; }
     let rows = c.rows;
     if (roadView === 'none') rows = none;
@@ -9325,10 +9335,17 @@
     if (e.slots.length > Math.max(1, units)) { showToast(`❌ ${units}대 현장은 ${Math.max(1, units)}일까지만 고를 수 있습니다.`); return; }
     if (e.slots.reduce((a, x) => a + (Number.isFinite(x.u) ? x.u : 0), 0) > units) { showToast(`❌ 날마다 정한 대수 합이 ${units}대를 넘습니다. 달력에서 대수를 고쳐 주세요.`); return; }
     const slots = roadSlotsOut(e.slots, roadCtx);
+    const wasNone = roadCtx.rows.filter(roadNeeds).length;   // 저장 전 남은 현장 수 (마지막 현장 넣는 순간 제출 묻기용)
     const { error } = await db.from('road_site_plans').upsert({ site_id: e.siteId, slots, cycle: e.cycle, q_month: e.cycle === '분기' ? e.q : null }, { onConflict: 'site_id' });
     if (error) { showToast('❌ 저장하지 못했습니다: ' + error.message); return; }
     closeRoadSheet();
-    loadRoad();
+    await loadRoad();
+    // 12/7: 마지막 현장 날짜를 넣어 남은 현장이 0이 되는 순간 바로 제출할지 물음
+    const c = roadCtx;
+    if (wasNone > 0 && c && !c.sub && c.rows.length && !c.rows.filter(roadNeeds).length && roadCanEdit()) {
+      const total = c.rows.reduce((a, r) => a + roadPlaced(r), 0);
+      if (confirm(`✅ ${total}대 날짜를 다 넣었습니다.\n지금 [${roadYmLabel(c.ym)}] 로드표를 제출할까요?`)) roadSubmit();
+    }
   }
 
   async function roadSubmit() {
