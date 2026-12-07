@@ -3709,7 +3709,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.07-4';
+  const APP_VERSION = '2026.12.07-5';
   const RELEASE_NOTES = [
     { version: '2026.12.04-3', date: '12/4', items: [
       { text: '📚 <b>자료실</b>이 생겼습니다. ☰ 메뉴나 홈 빠른 메뉴에서 열 수 있습니다.' },
@@ -4075,13 +4075,29 @@
 
   const _ALL_MODAL_IDS = ['kakao-modal','share-modal','share-inbox-modal','report-detail-modal','add-account-modal','edit-account-modal','change-pw-modal','elevator-modal','elvtr-info-modal','elev-modal','mgmt-modal','notes-modal','admin-unack-modal','pending-alert-modal','mypage-modal'];
 
+  // 12/7 다켓·사고보고서 미리보기/작성 창도 폰 뒤로가기로 닫히게: 열 때 기록 하나 넣고, 버튼으로 닫으면 그 기록을 지움
+  function overlayPush(id) { if (history.state?.modal !== id) history.pushState({ modal: id }, '', location.pathname); }
+  // 버튼으로 닫으면 같은 메뉴 기록이 2개 겹침 → 다음 뒤로가기 때 겹친 1개는 건너뜀 (_overlayDup)
+  let _overlayDup = false;
+  function overlayPop(id) { if (history.state?.modal === id) { history.replaceState({ tab: _currentHistoryTab }, '', location.pathname); _overlayDup = true; } }
   window.addEventListener('popstate', e => {
+    // 미리보기(맨 위에 뜸)부터: 뒤로가기 = 미리보기만 닫기
+    if (document.getElementById('docket-preview-overlay')) { closeDocketPreview(); return; }
+    if (document.getElementById('acc-preview-overlay')) { closeAccidentPreview(); return; }
+    // 작성·편집 창: 쓰던 내용이 날아가지 않게 물어봄. 취소면 기록 다시 넣고 그대로
+    const formOpen = [['docket-modal', closeDocketModal], ['acc-modal', closeAccidentModal]].find(([id]) => document.getElementById(id)?.style.display === 'block');
+    if (formOpen) {
+      if (confirm('작성 중인 내용이 사라집니다. 닫을까요?')) formOpen[1]();
+      else history.pushState({ modal: formOpen[0] }, '', location.pathname);
+      return;
+    }
     const visibleModal = _ALL_MODAL_IDS.map(id => document.getElementById(id)).find(m => m && (m.style.display === 'flex' || m.classList.contains('open')));
     if (visibleModal) {
       visibleModal.style.display = 'none';
       visibleModal.classList.remove('open');
       return;
     }
+    if (_overlayDup && e.state?.tab && e.state.tab === _currentHistoryTab && e.state.tab !== 'library') { _overlayDup = false; history.back(); return; }
     _isPopState = true;
     try {
       // 12/7 자료실 폴더: 뒤로가기 = 한 단계 위 폴더
@@ -4946,6 +4962,7 @@
     }
     await accLoadReports();
     $('acc-modal').style.display = 'block';
+    overlayPush('acc-modal');
     document.body.style.overflow = 'hidden';
     $('acc-modal').scrollTop = 0;
   }
@@ -5094,11 +5111,13 @@
     accFitPage(pv.firstElementChild);   // 줌 걸기 전에 크기 재서 맞춤
     pv.style.zoom = sc;
     document.body.style.overflow = 'hidden';
+    overlayPush('acc-preview-overlay');
   }
   function closeAccidentPreview() {
     const ov = document.getElementById('acc-preview-overlay');
     if (ov) ov.remove();
     document.body.style.overflow = '';
+    overlayPop('acc-preview-overlay');
   }
   async function deleteAccidentById(id) {
     if (!confirm('이 사고보고서를 삭제할까요?\n삭제하면 되돌릴 수 없습니다.')) return;
@@ -5134,6 +5153,7 @@
   });
   function closeAccidentModal() {
     document.getElementById('acc-modal').style.display = 'none';
+    overlayPop('acc-modal');
     document.body.style.overflow = '';
   }
   function accCollect() {
@@ -11334,12 +11354,14 @@
     `;
     window._previewDocketData = d;
     document.body.style.overflow = 'hidden';
+    overlayPush('docket-preview-overlay');
   }
 
   function closeDocketPreview() {
     const overlay = document.getElementById('docket-preview-overlay');
     if (overlay) overlay.remove();
     document.body.style.overflow = '';
+    overlayPop('docket-preview-overlay');
   }
   async function deleteDocket(id) {
     if (!confirm('이 서비스다켓을 삭제하시겠습니까?\n삭제하면 복구할 수 없습니다.')) return;
@@ -11393,6 +11415,7 @@
   async function openDocketModal(id) {
     _docketCurrentId = id;
     document.getElementById('docket-modal').style.display = 'block';
+    overlayPush('docket-modal');
     document.body.style.overflow = 'hidden';
 
     // 담당자 로드
@@ -12039,6 +12062,7 @@
 
   function closeDocketModal() {
     document.getElementById('docket-modal').style.display = 'none';
+    overlayPop('docket-modal');
     document.body.style.overflow = '';
     _docketCurrentId = null;
   }
