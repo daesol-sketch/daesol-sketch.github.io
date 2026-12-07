@@ -1385,7 +1385,12 @@
         <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">사고일시</label>
           <div style="display:flex;gap:6px"><input type="date" id="ac-date" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);flex:1.3;min-width:0" /><input type="time" id="ac-time" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card);flex:1;min-width:0" /></div></div>
         <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">사고현장명</label>
-          <input id="ac-site" list="ac-site-list" placeholder="현장명 입력 후 목록에서 선택" autocomplete="off" onchange="accSiteChanged()" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)" /><datalist id="ac-site-list"></datalist></div>
+          <!-- 12/7: 폰에서 datalist 목록이 안 떠서 다켓과 같은 검색 목록으로 바꿈 -->
+          <div class="autocomplete-wrapper">
+            <input type="text" id="ac-site" placeholder="현장명·승강기번호 검색" autocomplete="off" oninput="accSiteInput(this)" onkeydown="accSiteKeydown(event)" onblur="setTimeout(accSiteClose,200)" style="width:100%;box-sizing:border-box;padding:9px 12px;padding-right:36px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)" />
+            <button type="button" class="ac-toggle-btn" onmousedown="event.preventDefault();accSiteToggleAll()" title="전체 목록">▼</button>
+            <div class="ac-dropdown" id="acc-site-dd" style="display:none"></div>
+          </div></div>
         <div><label style="font-size:12px;font-weight:700;color:var(--tx-3);display:block;margin-bottom:4px">호기</label>
           <select id="ac-elev" onchange="accElevChanged()" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:14px;font-family:inherit;color:var(--tx);background:var(--bg-card)"><option value="">호기 선택</option></select></div>
       </div>
@@ -3711,7 +3716,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.07-7';
+  const APP_VERSION = '2026.12.07-9';
   const RELEASE_NOTES = [
     { version: '2026.12.04-3', date: '12/4', items: [
       { text: '📚 <b>자료실</b>이 생겼습니다. ☰ 메뉴나 홈 빠른 메뉴에서 열 수 있습니다.' },
@@ -4890,6 +4895,58 @@
     })).filter(m => m.title || m.position || m.name);
   }
   // 현장 고르면: 호기 목록 + 보수관리 책임자(그 현장 점검자) + 어디서(비어 있을 때)
+  /* 사고보고서 현장 검색 (12/7, 다켓 현장 검색과 같은 방식) */
+  let _accSiteMatches = [];
+  function accSiteRender(list, q, label) {
+    const dd = document.getElementById('acc-site-dd');
+    _accSiteMatches = list;
+    if (!list.length) { dd.style.display = 'none'; return; }
+    dd.innerHTML = list.map((s, i) => acItemHTML(s, i, q).replace(`onmousedown="acPick(${i})"`, `onmousedown="accSitePick(${i})"`)).join('') + `<div class="ac-count">${label} ${list.length}건</div>`;
+    dd.style.display = 'block';
+  }
+  async function accSiteInput(inp) {
+    if (!SITES.length) await loadSiteNames();
+    const q = inp.value.trim().toLowerCase();
+    document.getElementById('ac-elev').innerHTML = '<option value="">호기 선택</option>';   // 목록에서 고르기 전엔 호기 비움
+    if (!q) { accSiteClose(); inp.style.borderColor = ''; return; }
+    const list = SITES.map(s => {
+      if (siteNameMatch(s, q) || (s.address && s.address.toLowerCase().includes(q))) return s;
+      const hitElev = siteElevMatch(s, q);
+      return hitElev ? { ...s, hitElev } : null;
+    }).filter(Boolean);
+    inp.style.borderColor = list.length ? '' : '#e53e3e';
+    accSiteRender(list, q, '총');
+  }
+  async function accSiteToggleAll() {
+    if (!SITES.length) await loadSiteNames();
+    const dd = document.getElementById('acc-site-dd');
+    if (dd.style.display !== 'none') { dd.style.display = 'none'; return; }
+    accSiteRender([...SITES], '', '전체');
+    document.getElementById('ac-site').focus();
+  }
+  async function accSitePick(i) {
+    const item = _accSiteMatches[i];
+    if (!item) return;
+    const inp = document.getElementById('ac-site');
+    inp.value = item.name; inp.style.borderColor = '';
+    accSiteClose();
+    await accSiteChanged();
+    if (item.hitElev?.no) {   // 승강기번호로 찾았으면 그 호기 선택
+      const sel = document.getElementById('ac-elev');
+      const o = [...sel.options].find(o => o.dataset.no === String(item.hitElev.no));
+      if (o) { sel.value = o.value; accElevChanged(); }
+    }
+  }
+  function accSiteClose() { const dd = document.getElementById('acc-site-dd'); if (dd) dd.style.display = 'none'; _accSiteMatches = []; }
+  function accSiteKeydown(e) {
+    const dd = document.getElementById('acc-site-dd');
+    if (dd.style.display === 'none') return;
+    const items = dd.querySelectorAll('.ac-item'), cur = dd.querySelector('.ac-item.active');
+    if (e.key === 'Escape') accSiteClose();
+    else if (e.key === 'ArrowDown') { e.preventDefault(); if (!cur) items[0]?.classList.add('active'); else { cur.classList.remove('active'); (cur.nextElementSibling?.classList.contains('ac-item') ? cur.nextElementSibling : items[0]).classList.add('active'); } }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); if (!cur) items[items.length-1]?.classList.add('active'); else { cur.classList.remove('active'); (cur.previousElementSibling?.classList.contains('ac-item') ? cur.previousElementSibling : items[items.length-1]).classList.add('active'); } }
+    else if (e.key === 'Enter' && cur) { e.preventDefault(); accSitePick(parseInt(cur.dataset.i)); }
+  }
   async function accSiteChanged(presetElev, keepMgrs) {
     const name = document.getElementById('ac-site').value.trim();
     const sel = document.getElementById('ac-elev');
@@ -4942,7 +4999,8 @@
     return false;
   }
   let _accEditAuthor = null;
-  const ACC_TRAP_FROM = '2026-11-29T15:00:00Z';   // 11/30 0시(한국) — 이날 접수된 갇힘정지부터 사고보고서 미작성 알림 (12/1 사용자)
+  // 12/7 사용자: 2026-12-01 0시(한국) 이후 접수된 갇힘정지부터 사고보고서 필수 — 처리자 미작성 알림 + 완료 24시간 지나면 관리자·마스터에게도 알림
+  const ACC_TRAP_FROM = '2026-11-30T15:00:00Z';   // 11/30 0시(한국) — 이날 접수된 갇힘정지부터 사고보고서 미작성 알림 (12/1 사용자)
   async function openAccidentModal(id, fromReportId) {
     if (!currentUser) return;
     if (!id && fromReportId && !(await accCanWriteFor(fromReportId))) return;
@@ -4951,7 +5009,6 @@
     _accReportId = null;
     _accAutoWhere = '';
     if (!SITES.length) await loadSiteNames();
-    document.getElementById('ac-site-list').innerHTML = SITES.map(s => `<option value="${escHtml(s.name)}">`).join('');
     const $ = i => document.getElementById(i);
     ['ac-site','ac-where','ac-who','ac-what','ac-how','ac-why','ac-action','ac-note','ac-time'].forEach(i => { $(i).value = ''; });
     ['ac-who','ac-what','ac-how','ac-why','ac-action'].forEach(i => { $(i).dataset.ph = $(i).dataset.ph || $(i).placeholder; $(i).placeholder = $(i).dataset.ph; });
@@ -5629,6 +5686,21 @@
           sub: ok ? `✅ 사고보고서 작성됨 · 갇힘정지 ${fmtBellTime(t.created_at)}` : `🆘 갇힘정지 ${fmtBellTime(t.created_at)} · 사고보고서를 작성해 주세요` });
       });
     }
+    // ⓪-2 관리자·마스터: 완료 후 24시간 지나도 사고보고서 안 쓴 갇힘정지 (12/7). 내가 처리자인 건은 위 ⓪에 이미 있어 뺌. 작성되면 사라짐
+    if (currentRole === '관리자' || currentRole === '마스터') {
+      const { data: late } = await db.from('reports').select('id, building, elevator, created_at, completion_at, completion_handler').eq('type', '갇힘정지')
+        .gte('created_at', ACC_TRAP_FROM).not('completion_at', 'is', null).lt('completion_at', new Date(Date.now() - 24 * 3600000).toISOString()).limit(500);
+      const others = (late || []).filter(t => t.completion_handler !== me);
+      if (others.length) {
+        const has = await accExistSet(others.map(t => t.id));
+        others.filter(t => !has.has(String(t.id))).forEach(t => {
+          const days = Math.max(1, Math.floor((Date.now() - new Date(t.completion_at)) / 86400000));
+          items.push({ kind: 'accident_admin', report_id: t.id, ico: '📑', color: '#c53030', read: false, sortAt: t.completion_at,
+            title: `${t.building || ''} ${t.elevator || ''}`.trim(),
+            sub: `처리자 ${t.completion_handler || '미지정'} · 갇힘정지 ${fmtBellTime(t.created_at)} · 완료 후 ${days}일째 사고보고서 미작성` });
+        });
+      }
+    }
     // ① 공유 (확인한 것은 지난 알림)
     const shares = shRes.data || [];
     if (shares.length) {
@@ -5724,7 +5796,7 @@
       return `<div style="font-size:12px;font-weight:800;color:var(--tx-2);margin:10px 2px 6px">${label} <span style="color:#e53e3e">${list.length}</span></div>` + list.map(({ it, i }) => bellItemHtml(it, i)).join('');
     };
     let html = unread.length
-      ? sec('accident', '📑 사고보고서 미작성') + sec('road', '📆 로드표 확인') + sec('feedback', '🚨 마무리 안 한 고장') + sec('share', '📥 공유받은 고장') + sec('insp', '🗓️ 우리 조 검사 (7일 이내)')
+      ? sec('accident', '📑 사고보고서 미작성') + sec('accident_admin', '📑 직원 사고보고서 미작성 (완료 24시간 지남)') + sec('road', '📆 로드표 확인') + sec('feedback', '🚨 마무리 안 한 고장') + sec('share', '📥 공유받은 고장') + sec('insp', '🗓️ 우리 조 검사 (7일 이내)')
       : '<div style="text-align:center;color:var(--tx-4);padding:22px 0;font-size:14px">새 알림이 없습니다 👍</div>';
     if (read.length) {
       read.sort((a, b) => String(b.it.sortAt).localeCompare(String(a.it.sortAt)));
@@ -5753,6 +5825,8 @@
     } else if (it.kind === 'accident') {
       if (it.read) showReportDetail(it.report_id);   // 이미 작성됨 → 고장 상세(보고서 열기 버튼 있음)
       else openAccidentModal(null, it.report_id);    // 미작성 → 고장 내용 채운 작성 창
+    } else if (it.kind === 'accident_admin') {   // 관리자: 고장 상세에서 처리자·내용 확인
+      showReportDetail(it.report_id);
     } else if (it.kind === 'insp') {
       if (!it.read) await db.from('app_bell_reads').insert({ username: currentUser.username, kind: 'insp', ref_key: it.key });
       goInspDate(it.date);
