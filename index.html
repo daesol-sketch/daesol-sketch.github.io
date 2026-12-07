@@ -3711,7 +3711,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.07-6';
+  const APP_VERSION = '2026.12.07-7';
   const RELEASE_NOTES = [
     { version: '2026.12.04-3', date: '12/4', items: [
       { text: '📚 <b>자료실</b>이 생겼습니다. ☰ 메뉴나 홈 빠른 메뉴에서 열 수 있습니다.' },
@@ -4072,7 +4072,7 @@
   }
   function closeModal(id) {
     document.getElementById(id).style.display = 'none';
-    if (history.state?.modal) history.replaceState({ tab: _currentHistoryTab }, '', location.pathname);
+    if (history.state?.modal) { history.replaceState({ tab: _currentHistoryTab }, '', location.pathname); _overlayDup = true; }
   }
 
   const _ALL_MODAL_IDS = ['kakao-modal','share-modal','share-inbox-modal','report-detail-modal','add-account-modal','edit-account-modal','change-pw-modal','elevator-modal','elvtr-info-modal','elev-modal','mgmt-modal','notes-modal','admin-unack-modal','pending-alert-modal','mypage-modal'];
@@ -4082,21 +4082,50 @@
   // 버튼으로 닫으면 같은 메뉴 기록이 2개 겹침 → 다음 뒤로가기 때 겹친 1개는 건너뜀 (_overlayDup)
   let _overlayDup = false;
   function overlayPop(id) { if (history.state?.modal === id) { history.replaceState({ tab: _currentHistoryTab }, '', location.pathname); _overlayDup = true; } }
+  /* 12/7 공통 규칙: 앱의 모든 창(.modal-overlay + 아래 목록)은 열리면 자동으로 기록이 남고, 폰 뒤로가기 = 맨 위 창부터 닫기.
+     새 창은 class="modal-overlay"로 만들면 따로 손대지 않아도 적용됨. 닫을 때 할 일이 있는 창은 _BACK_CLOSERS에 닫는 함수 등록 */
+  const _BACK_EXTRA_IDS = [..._ALL_MODAL_IDS, 'docket-modal', 'acc-modal', 'docket-preview-overlay', 'acc-preview-overlay', 'nav-prompt'];
+  const _BACK_ASK = { 'docket-modal': '작성 중인 내용이 사라집니다. 닫을까요?', 'acc-modal': '작성 중인 내용이 사라집니다. 닫을까요?' };   // 작성 창은 물어봄
+  const _BACK_CLOSERS = {
+    'docket-preview-overlay': () => closeDocketPreview(), 'acc-preview-overlay': () => closeAccidentPreview(),
+    'docket-modal': () => closeDocketModal(), 'acc-modal': () => closeAccidentModal(),
+    'nav-prompt': () => document.getElementById('nav-prompt')?.remove(),
+    'bell-modal': () => closeBell(), 'road-sheet': () => closeRoadSheet(), 'road-day-sheet': () => closeRoadDay(),
+    'release-notes-modal': () => closeReleaseNotes(), 'insp-upcoming-modal': () => closeInspUpcoming(), 'holiday-remind-modal': () => closeHolidayRemind(),
+  };
+  function backOpenOverlays() {
+    const els = new Set([...document.querySelectorAll('.modal-overlay'), ..._BACK_EXTRA_IDS.map(id => document.getElementById(id))].filter(Boolean));
+    return [...els].filter(el => el.id && el.isConnected && getComputedStyle(el).display !== 'none');
+  }
+  function backTopOverlay() {
+    const z = el => parseInt(getComputedStyle(el).zIndex, 10) || 0;
+    return backOpenOverlays().sort((a, b) => z(a) - z(b) || (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)).pop() || null;
+  }
+  // 창이 열리고 닫히는 걸 지켜보다가 기록 넣기/정리 (버튼으로 닫으면 겹친 기록은 다음 뒤로가기 때 건너뜀)
+  let _backOpenIds = new Set();
+  function backSync() {
+    const now = new Set(backOpenOverlays().map(el => el.id));
+    now.forEach(id => { if (!_backOpenIds.has(id)) overlayPush(id); });
+    _backOpenIds.forEach(id => { if (!now.has(id)) overlayPop(id); });
+    _backOpenIds = now;
+  }
+  let _backSyncQueued = false;
+  new MutationObserver(muts => {
+    if (_backSyncQueued) return;
+    if (!muts.some(m => m.type === 'childList' || m.target.classList?.contains('modal-overlay') || _BACK_EXTRA_IDS.includes(m.target.id))) return;
+    _backSyncQueued = true;
+    setTimeout(() => { _backSyncQueued = false; backSync(); }, 0);
+  }).observe(document.body, { attributes: true, attributeFilter: ['style', 'class'], subtree: true, childList: true });
+
   window.addEventListener('popstate', e => {
-    // 미리보기(맨 위에 뜸)부터: 뒤로가기 = 미리보기만 닫기
-    if (document.getElementById('docket-preview-overlay')) { closeDocketPreview(); return; }
-    if (document.getElementById('acc-preview-overlay')) { closeAccidentPreview(); return; }
-    // 작성·편집 창: 쓰던 내용이 날아가지 않게 물어봄. 취소면 기록 다시 넣고 그대로
-    const formOpen = [['docket-modal', closeDocketModal], ['acc-modal', closeAccidentModal]].find(([id]) => document.getElementById(id)?.style.display === 'block');
-    if (formOpen) {
-      if (confirm('작성 중인 내용이 사라집니다. 닫을까요?')) formOpen[1]();
-      else history.pushState({ modal: formOpen[0] }, '', location.pathname);
-      return;
-    }
-    const visibleModal = _ALL_MODAL_IDS.map(id => document.getElementById(id)).find(m => m && (m.style.display === 'flex' || m.classList.contains('open')));
-    if (visibleModal) {
-      visibleModal.style.display = 'none';
-      visibleModal.classList.remove('open');
+    // 열린 창이 있으면 맨 위 창만 닫음
+    const top = backTopOverlay();
+    if (top) {
+      const id = top.id;
+      if (_BACK_ASK[id] && !confirm(_BACK_ASK[id])) { history.pushState({ modal: id }, '', location.pathname); return; }
+      _backOpenIds.delete(id);
+      if (_BACK_CLOSERS[id]) _BACK_CLOSERS[id]();
+      else { top.style.display = 'none'; top.classList.remove('open'); }
       return;
     }
     if (_overlayDup && e.state?.tab && e.state.tab === _currentHistoryTab && e.state.tab !== 'library') { _overlayDup = false; history.back(); return; }
