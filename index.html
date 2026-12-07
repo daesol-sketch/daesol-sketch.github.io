@@ -3716,7 +3716,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.07-9';
+  const APP_VERSION = '2026.12.07-10';
   const RELEASE_NOTES = [
     { version: '2026.12.04-3', date: '12/4', items: [
       { text: '📚 <b>자료실</b>이 생겼습니다. ☰ 메뉴나 홈 빠른 메뉴에서 열 수 있습니다.' },
@@ -4954,11 +4954,11 @@
     if (!name) return;
     const { data: site } = await db.from('managed_sites').select('id, team_id, main_inspector, sub_inspector, sub_inspector2').eq('site_name', name).maybeSingle();
     if (!site) return;
-    const { data: elevs } = await db.from('site_elevators').select('unit_name, installation_place, assign_no, elevator_number').eq('site_id', site.id).order('assign_no', { nullsFirst: false });
+    const { data: elevs } = await db.from('site_elevators').select('unit_name, installation_place, assign_no, elevator_number, elevator_model').eq('site_id', site.id).order('assign_no', { nullsFirst: false });
     (elevs || []).forEach(e => {
       if (!e.unit_name) return;
       const full = e.unit_name + (e.installation_place ? ' - ' + e.installation_place : '');
-      sel.innerHTML += `<option value="${escHtml(full)}" data-place="${escHtml(e.installation_place || '')}" data-no="${escHtml(e.elevator_number || '')}">${escHtml(full)}</option>`;
+      sel.innerHTML += `<option value="${escHtml(full)}" data-place="${escHtml(e.installation_place || '')}" data-no="${escHtml(e.elevator_number || '')}">${escHtml(full)}${elevOptExtra(e)}</option>`;   // 12/7: 고장 접수처럼 승강기번호·기종도 보임 (저장 값은 그대로)
     });
     if (presetElev) {
       const p = String(presetElev).trim();
@@ -10437,6 +10437,7 @@
     if (wrap) wrap.innerHTML = '<input type="text" id="f-elevator" placeholder="예: 1호기, B동 2호기" required />';
   }
 
+  const elevOptExtra = e => (e.elevator_number ? ' (' + escHtml(e.elevator_number) + ')' : '') + (e.elevator_model ? ' ' + escHtml(e.elevator_model) : '');
   async function loadElevatorsForSite(siteName, pickNo) {
     const wrap = document.getElementById('f-elevator-wrap');
     if (!wrap) return;
@@ -11916,11 +11917,11 @@
     if (!siteName) return;
     const { data: site } = await db.from('managed_sites').select('id').eq('site_name', siteName).single();
     if (!site) return;
-    const { data: elevs } = await db.from('site_elevators').select('unit_name,installation_place,assign_no').eq('site_id', site.id).order('assign_no', { nullsFirst: false });
+    const { data: elevs } = await db.from('site_elevators').select('unit_name,installation_place,assign_no,elevator_number,elevator_model').eq('site_id', site.id).order('assign_no', { nullsFirst: false });
     (elevs || []).forEach(e => {
       if (e.unit_name) {
         const place = e.installation_place ? ' - ' + e.installation_place : '';
-        elevEl.innerHTML += `<option value="${escHtml(e.unit_name)}" data-full="${escHtml(e.unit_name + place)}" data-place="${escHtml(e.installation_place || '')}">${escHtml(e.unit_name + place)}</option>`;
+        elevEl.innerHTML += `<option value="${escHtml(e.unit_name)}" data-full="${escHtml(e.unit_name + place)}" data-place="${escHtml(e.installation_place || '')}">${escHtml(e.unit_name + place)}${elevOptExtra(e)}</option>`;   // 12/7: 승강기번호·기종
       }
     });
     // 고장 접수 호기는 "호기명 - 설치장소" 형태로 저장돼 있어서 둘 다로 맞춰 봄 (11/30)
