@@ -256,7 +256,8 @@
     }
     .mgmt-elevator-wrap { overflow-x: auto; }
     .site-info-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px 16px; }
-    @media (max-width: 600px) { .site-info-grid { grid-template-columns:1fr 1fr; } }
+    .site-info-grid .sig-row { grid-column-start:1; }
+    @media (max-width: 600px) { .site-info-grid { grid-template-columns:1fr 1fr; } .site-info-grid .sig-row { grid-column-start:auto; } .site-info-grid .sig-wide-m { grid-column:span 2; } }
 
     /* ── 새 헤더 ── */
     #daesol-home-btn { background: none; border: none; color: var(--tx-head); font-size: 30px; cursor: pointer; padding: 4px 8px 4px 32px; font-family: 'Bebas Neue', 'Arial Black', sans-serif; letter-spacing: 3px; }
@@ -3716,7 +3717,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.07-10';
+  const APP_VERSION = '2026.12.09-1';
   const RELEASE_NOTES = [
     { version: '2026.12.04-3', date: '12/4', items: [
       { text: '📚 <b>자료실</b>이 생겼습니다. ☰ 메뉴나 홈 빠른 메뉴에서 열 수 있습니다.' },
@@ -7899,8 +7900,14 @@
     document.getElementById('btn-sync-all-inspection').style.display = currentRole === '마스터' ? 'inline-block' : 'none';
 
     // 마지막 갱신일 확인 (30일 초과 시 알림)
-    if (isAdmin) {
-      const lastSync = localStorage.getItem('insp_last_sync');
+    // 12/9: 갱신 버튼이 있는 마스터에게만, 날짜는 서버(app_meta) 기준 — 서버에 없으면 이 기기 기록을 올려둠
+    if (currentRole === '마스터') {
+      const { data: meta } = await db.from('app_meta').select('value').eq('key', 'insp_last_sync').maybeSingle();
+      let lastSync = meta?.value || null;
+      if (!lastSync && localStorage.getItem('insp_last_sync')) {
+        lastSync = localStorage.getItem('insp_last_sync');
+        await db.from('app_meta').upsert({ key: 'insp_last_sync', value: lastSync, updated_at: new Date().toISOString() });
+      }
       if (lastSync) {
         const diff = Math.ceil((today - new Date(lastSync)) / (1000*60*60*24));
         if (diff > 30) showToast(`⚠️ 검사만료일 갱신한 지 ${diff}일 지났어요. 갱신해 주세요!`, 5000);
@@ -8442,7 +8449,9 @@
       <div style="display:none;padding:8px 12px;border-top:1px solid #e2e8f0">${epEntries.map(v => `<div style="font-size:13px;color:#1a202c;font-weight:500;padding:3px 0">${escHtml(v)}</div>`).join('')}</div>
     </div>` : '';
     document.getElementById('elevator-modal-site-info').innerHTML = `<div class="site-info-grid">${fields.map(([k,v]) => {
-        const extra = k === '비고' || k === '🔑 검색 키워드' ? 'grid-column:1/-1' : (k === '승강기 소재지' || k === '점검자') ? 'grid-column:span 2' : '';
+        // 12/9: PC는 [계약구분 점검조] / [점검자 계약시작 계약만료] / [현장전화 현장연락처2] / [담당자 메일 팩스] 줄 맞춤, 폰은 그대로 흐름
+        const extra = k === '비고' || k === '🔑 검색 키워드' || k === '승강기 소재지' ? 'grid-column:1/-1' : '';
+        const cls = (['점검자','현장전화','담당자 메일'].includes(k) ? 'sig-row' : '') + (k === '점검자' ? ' sig-wide-m' : '');
         let val;
         if (v && k === '승강기 소재지' && _isMobile) {
           val = `<span style="color:#2b6cb0;font-weight:600;cursor:pointer;text-decoration:underline" onclick="openTmap('${v.replace(/'/g, "\\'").replace(/\n/g, ' ')}','${(m.site_name||'').replace(/'/g, "\\'")}')">📍 ${escHtml(String(v))}</span>`;
@@ -8450,7 +8459,7 @@
           val = v ? escHtml(String(v)) : '<span style="color:#cbd5e0">-</span>';
         }
         if (k === '🔑 검색 키워드') return `<div style="font-size:16px;${extra}"><span style="color:#718096;font-weight:700;font-size:13px">${k}</span><br><span style="color:#1a202c;font-weight:700">${val}</span></div>`;
-        return `<div style="font-size:14px${extra ? ';' + extra : ''}"><span style="color:#718096;font-weight:700;font-size:12px">${k}</span><br><span style="color:#1a202c;font-weight:500">${val}</span></div>`;
+        return `<div${cls ? ' class="' + cls.trim() + '"' : ''} style="font-size:14px${extra ? ';' + extra : ''}"><span style="color:#718096;font-weight:700;font-size:12px">${k}</span><br><span style="color:#1a202c;font-weight:500">${val}</span></div>`;
       }).join('')}${epHtml}</div>`;
 
     openModal('elevator-modal');
@@ -8685,6 +8694,7 @@
       document.getElementById('sync-prog-bar').style.width = '100%';
       document.getElementById('sync-prog-status').textContent = '완료!';
       localStorage.setItem('insp_last_sync', new Date().toISOString());
+      await db.from('app_meta').upsert({ key: 'insp_last_sync', value: new Date().toISOString(), updated_at: new Date().toISOString() });   // 12/9 서버 저장(모든 기기 공통)
       showToast(totalSkipped
         ? `✅ ${totalUpdated}개 갱신 / ⚠️ ${totalSkipped}개 실패 (API 응답 없음)`
         : `✅ ${totalUpdated}개 호기 정보 갱신 완료`);
@@ -9602,7 +9612,9 @@
     const buf = await wb.xlsx.writeBuffer();
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-    a.download = `로드표_${t?.name || ''}_${c.ym}.xlsx`;
+    // 12/9: "2팀 9조 윤태웅,박진원 로드표 2026-12.xlsx"
+    const _names = [t?.main_inspector, t?.sub_inspector, t?.sub_inspector2].filter(Boolean).join(',');
+    a.download = ([t?.team, t?.name, _names].filter(Boolean).join(' ') + ' 로드표 ' + c.ym + '.xlsx').replace(/[\\/:*?"<>|]/g, '').trim();
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
