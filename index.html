@@ -3717,7 +3717,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.09-1';
+  const APP_VERSION = '2026.12.10-1';
   const RELEASE_NOTES = [
     { version: '2026.12.04-3', date: '12/4', items: [
       { text: '📚 <b>자료실</b>이 생겼습니다. ☰ 메뉴나 홈 빠른 메뉴에서 열 수 있습니다.' },
@@ -6685,7 +6685,7 @@
         _tmapBtn +
         (_isMob ? _kakaoBtn : '') +
         '<div class=report-left>' +
-        repeatNotice +
+        (_isMob ? repeatNotice.replace('margin-bottom:8px', 'margin-bottom:8px;margin-right:' + (KAKAO_READY ? 72 : 36) + 'px') : repeatNotice) +
         '<div class=report-header' + (_isMob ? ' style="padding-right:' + (KAKAO_READY ? 72 : 36) + 'px"' : '') + '>' +
         '<span class=report-id>' + r.id + '</span>' +
         '<span class=report-title>' + escHtml(r.building||'') + ' · ' + escHtml(r.elevator||'') + '</span>' +
