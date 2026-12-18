@@ -977,7 +977,10 @@
   <div class="page" id="page-sites">
     <div class="card">
       <h2>👤 계정 관리
-        <button class="btn-add-site" onclick="showAddAccountModal()">+ 계정 추가</button>
+        <span style="margin-left:auto;display:flex;gap:8px">
+          <button class="btn-add-site" id="menu-grant-btn" onclick="openMenuGrants()" style="display:none;margin:0;background:#553c9a;color:#fff">🔐 메뉴 권한</button>
+          <button class="btn-add-site" id="acc-add-btn" onclick="showAddAccountModal()" style="margin:0">+ 계정 추가</button>
+        </span>
       </h2>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
         <select id="acc-filter-team" onchange="renderAccountList()" style="padding:7px 12px;border:1.5px solid #333;border-radius:20px;font-size:13px;font-family:inherit;color:#e2e8f0;background:#1a1a1a;cursor:pointer">
@@ -1007,7 +1010,7 @@
   <div class="page" id="page-holiday">
     <div class="card">
       <h2><span class="ico-red">📅</span> 휴일 관리</h2>
-      <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+      <div id="holiday-add-row" style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
         <div style="position:relative;display:flex;flex:1;min-width:140px">
           <input type="text" id="holiday-date-input" placeholder="2026-04-15" maxlength="10" oninput="autoFormatDate(this)" style="padding:9px 12px;border:1.5px solid #cbd5e0;border-radius:8px 0 0 8px;font-size:14px;font-family:inherit;width:100%" />
           <div style="position:relative;width:40px;border:1.5px solid #cbd5e0;border-left:none;border-radius:0 8px 8px 0;background:#edf2f7;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer">📅
@@ -1865,7 +1868,7 @@
             <option value="365" selected>최근 12개월</option>
           </select>
           <span id="flt-range-label" style="font-size:12px;color:var(--tx-4)"></span>
-          <button onclick="exportFaultStatsExcel()" style="margin-left:auto;padding:7px 14px;background:#1d6f42;color:white;border:none;border-radius:20px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap">📥 엑셀</button>
+          <button id="flt-excel-btn" onclick="exportFaultStatsExcel()" style="margin-left:auto;padding:7px 14px;background:#1d6f42;color:white;border:none;border-radius:20px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap">📥 엑셀</button>
         </div>
       </div>
 
@@ -3717,7 +3720,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.16-1';
+  const APP_VERSION = '2026.12.18-1';
   const RELEASE_NOTES = [
     { version: '2026.12.04-3', date: '12/4', items: [
       { text: '📚 <b>자료실</b>이 생겼습니다. ☰ 메뉴나 홈 빠른 메뉴에서 열 수 있습니다.' },
@@ -4183,10 +4186,7 @@
       switchSubTab(tab);
       return;
     }
-    if (tab === 'sites' && currentRole !== '관리자' && currentRole !== '마스터') return;
-    if (tab === 'holiday' && currentRole !== '관리자' && currentRole !== '마스터') return;
-    if (tab === 'contracts' && currentRole !== '관리자' && currentRole !== '마스터') return;
-    if (tab === 'stats' && currentRole !== '관리자' && currentRole !== '마스터') return;
+    if ((tab === 'sites' || tab === 'holiday' || tab === 'contracts' || tab === 'stats') && !menuOk(tab)) return;   // 12/18 관리자·마스터 + 체크받은 직원(보기만)
     if (tab === 'library' && !currentRole) return;
     if (tab === 'mgmt' && !currentRole) return;
     if (tab === 'jungong' && !currentRole) return;
@@ -6320,17 +6320,97 @@
     return '🏢';
   }
 
+  /* 12/18 메뉴 권한 체크표: 기본은 직원·관리자·마스터 그대로, 마스터가 직원에게 메뉴를 "보기만" 추가로 줌.
+     서버 men_menu_grants + men_has_menu() (supabase/men_menu_grants.sql). 받은 직원은 올리기·수정·삭제·다운로드 없음 */
+  const MENU_GRANTS = [['sites', '👤 인사 관리'], ['holiday', '📅 휴일 관리'], ['contracts', '📄 계약서'], ['stats', '📊 통계'], ['manual_admin', '📘 설명서 관리자용']];
+  let myMenuGrants = new Set(), _menuGrantsFor = null;
+  const isAdminRole = () => currentRole === '관리자' || currentRole === '마스터';
+  const menuOk = m => isAdminRole() || myMenuGrants.has(m);
+  async function loadMyMenuGrants() {
+    const uid = currentUser?.id;
+    _menuGrantsFor = uid;
+    myMenuGrants = new Set();
+    if (!uid || isAdminRole()) return;
+    const { data } = await db.from('men_menu_grants').select('menu').eq('account_id', uid);
+    if (_menuGrantsFor !== uid) return;
+    (data || []).forEach(r => myMenuGrants.add(r.menu));
+    if (myMenuGrants.size) applyRoleUI();
+  }
+
+  // 🔐 메뉴 권한 체크표 (마스터만): 재직 직원 × 메뉴. 누르면 바로 저장
+  let _mgRows = [], _mgSet = new Set();
+  async function openMenuGrants() {
+    if (currentRole !== '마스터') return;
+    let ov = document.getElementById('menu-grant-modal');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'menu-grant-modal'; ov.className = 'modal-overlay';
+      document.body.appendChild(ov);
+    }
+    ov.style.display = 'flex';
+    ov.innerHTML = '<div class="modal-box" style="max-width:760px;width:96%;max-height:90vh;display:flex;flex-direction:column;text-align:left">' +
+      '<h3 style="margin:0 0 6px">🔐 메뉴 권한</h3>' +
+      '<div style="font-size:12px;color:var(--tx-3);margin-bottom:10px">직원에게 추가로 줄 메뉴만 체크하세요. 체크받은 직원은 <b>보기만</b> 됩니다(올리기·수정·삭제·다운로드 없음). 관리자·마스터는 원래 다 보입니다.</div>' +
+      '<input type="text" id="mg-search" placeholder="🔍 이름·팀 검색" oninput="renderMenuGrants()" style="padding:8px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;margin-bottom:8px;background:var(--bg-card);color:var(--tx)" />' +
+      '<div id="mg-list" style="flex:1;overflow:auto;min-height:120px"><div class="loading-state">불러오는 중...</div></div>' +
+      '<div style="text-align:right;margin-top:10px"><button onclick="closeMenuGrants()" style="padding:9px 22px;background:#4a5568;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">닫기</button></div></div>';
+    const [acc, gr] = await Promise.all([
+      db.from('accounts').select('id,username,team,position,role,status').eq('role', '직원').eq('status', '재직'),
+      db.from('men_menu_grants').select('account_id,menu'),
+    ]);
+    if (acc.error || gr.error) { document.getElementById('mg-list').innerHTML = '<div class="empty-state">❌ ' + escHtml((acc.error || gr.error).message) + '</div>'; return; }
+    const TEAM_ORDER = ['관리팀', '1팀', '2팀', '3팀', '상주', '공사팀'];
+    const tr = t => { const i = TEAM_ORDER.indexOf(t || ''); return i < 0 ? 99 : i; };
+    _mgRows = (acc.data || []).sort((a, b) => tr(a.team) - tr(b.team) || (a.username || '').localeCompare(b.username || '', 'ko'));
+    _mgSet = new Set((gr.data || []).map(g => g.account_id + ':' + g.menu));
+    renderMenuGrants();
+  }
+  function renderMenuGrants() {
+    const el = document.getElementById('mg-list');
+    if (!el) return;
+    const q = (document.getElementById('mg-search')?.value || '').trim();
+    const rows = _mgRows.filter(a => !q || (a.username || '').includes(q) || (a.team || '').includes(q));
+    if (!rows.length) { el.innerHTML = '<div class="empty-state">해당 직원이 없습니다.</div>'; return; }
+    const th = 'padding:8px 6px;font-size:12px;position:sticky;top:0;background:var(--bg-high);z-index:1';
+    el.innerHTML = '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="' + th + ';text-align:left">직원</th>' +
+      MENU_GRANTS.map(([, label]) => '<th style="' + th + ';text-align:center">' + label + '</th>').join('') + '</tr></thead><tbody>' +
+      rows.map(a => '<tr style="border-top:1px solid var(--br-mid)"><td style="padding:8px 6px;font-size:13px;white-space:nowrap"><b>' + escHtml(a.username || '') + '</b> <span style="color:var(--tx-3);font-size:11px">' + escHtml(a.team || '') + '</span></td>' +
+        MENU_GRANTS.map(([m]) => '<td style="text-align:center"><input type="checkbox" ' + (_mgSet.has(a.id + ':' + m) ? 'checked' : '') + ' onchange="toggleMenuGrant(' + _mgRows.indexOf(a) + ',\'' + m + '\',this)" style="width:18px;height:18px;cursor:pointer" /></td>').join('') + '</tr>').join('') +
+      '</tbody></table>';
+  }
+  async function toggleMenuGrant(idx, menu, box) {   // idx = _mgRows 순번 (id를 글자로 넣지 않음)
+    const accountId = _mgRows[idx]?.id;
+    if (accountId == null) return;
+    if (currentRole !== '마스터') { box.checked = !box.checked; return; }
+    box.disabled = true;
+    const on = box.checked;
+    const { error } = on
+      ? await db.from('men_menu_grants').insert({ account_id: accountId, menu, granted_by: currentUser?.username || null })
+      : await db.from('men_menu_grants').delete().eq('account_id', accountId).eq('menu', menu);
+    box.disabled = false;
+    if (error && !(on && error.code === '23505')) { box.checked = !on; showToast('❌ 저장 실패: ' + error.message); return; }
+    if (on) _mgSet.add(accountId + ':' + menu); else _mgSet.delete(accountId + ':' + menu);
+    const who = _mgRows.find(a => a.id === accountId)?.username || '';
+    showToast((on ? '✅ ' : '➖ ') + who + ' · ' + (MENU_GRANTS.find(x => x[0] === menu)?.[1] || menu) + (on ? ' 보기 권한 줌' : ' 권한 뺌'));
+  }
+  function closeMenuGrants() { const ov = document.getElementById('menu-grant-modal'); if (ov) ov.style.display = 'none'; }
+
   function applyRoleUI() {
     const isAdmin = currentRole === '관리자' || currentRole === '마스터';
     const isStaff = currentRole === '직원';
-    document.getElementById('tab-sites-btn').style.display = isAdmin ? 'flex' : 'none';
-    document.getElementById('tab-holiday-btn').style.display = isAdmin ? 'flex' : 'none';
+    if (currentUser && _menuGrantsFor !== currentUser.id) loadMyMenuGrants();   // 로그인한 사람 바뀌면 체크표 다시 읽음 (읽고 나서 한 번 더 그림)
+    document.getElementById('tab-sites-btn').style.display = menuOk('sites') ? 'flex' : 'none';
+    document.getElementById('tab-holiday-btn').style.display = menuOk('holiday') ? 'flex' : 'none';
     document.getElementById('tab-call-logs-btn').style.display = 'flex';
-    document.getElementById('tab-contracts-btn').style.display = isAdmin ? 'flex' : 'none';
-    document.getElementById('tab-stats-btn').style.display = isAdmin ? 'flex' : 'none';
+    document.getElementById('tab-contracts-btn').style.display = menuOk('contracts') ? 'flex' : 'none';
+    document.getElementById('tab-stats-btn').style.display = menuOk('stats') ? 'flex' : 'none';
+    // 보기만 받은 직원에게 숨길 버튼 (관리자·마스터만)
+    ['acc-add-btn', 'holiday-add-row', 'flt-excel-btn'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = isAdmin ? '' : 'none'; });
+    const mgBtn = document.getElementById('menu-grant-btn');
+    if (mgBtn) mgBtn.style.display = currentRole === '마스터' ? '' : 'none';   // 체크표는 마스터만
     document.getElementById('tab-push-test-btn').style.display = currentRole === '마스터' ? 'flex' : 'none';   // 알림 테스트는 마스터만 (11/27 숨김 — 직원 사용 없음)
     document.getElementById('tab-manual-btn').style.display = 'flex';      // 사용 설명서는 전 직원 (관리자용 탭은 관리자·마스터만)
-    document.getElementById('mn-tab-admin-btn').style.display = isAdmin ? '' : 'none';
+    document.getElementById('mn-tab-admin-btn').style.display = menuOk('manual_admin') ? '' : 'none';
     const cBtns = document.getElementById('contracts-upload-btns');
     if (cBtns) cBtns.style.display = isAdmin ? '' : 'none';
     document.getElementById('tab-library-btn').style.display = (isAdmin || isStaff) ? 'flex' : 'none';   // 📚 자료실 보기 전 직원 (12/4)
@@ -6362,11 +6442,11 @@
     const giCallLogs = document.getElementById('home-gi-call-logs');
     if (giCallLogs) giCallLogs.style.display = 'flex';
     const giContracts = document.getElementById('home-gi-contracts');
-    if (giContracts) giContracts.style.display = isAdmin ? 'flex' : 'none';
+    if (giContracts) giContracts.style.display = menuOk('contracts') ? 'flex' : 'none';
     const giLibrary = document.getElementById('home-gi-library');
     if (giLibrary) giLibrary.style.display = (isAdmin || isStaff) ? 'flex' : 'none';
     const giStats = document.getElementById('home-gi-stats');
-    if (giStats) giStats.style.display = isAdmin ? 'flex' : 'none';
+    if (giStats) giStats.style.display = menuOk('stats') ? 'flex' : 'none';
     document.getElementById('sub-tab-done-btn').style.display = 'inline-block';
     // 반복고장현황 서브탭: 직원/관리자만
     document.getElementById('sub-tab-repeat-btn').style.display = (isAdmin || isStaff) ? 'inline-block' : 'none';
@@ -6400,7 +6480,7 @@
         });
       });
     }
-    currentRole = null; currentSite = null; currentUser = null;
+    currentRole = null; currentSite = null; currentUser = null; myMenuGrants = new Set(); _menuGrantsFor = null;
     localStorage.removeItem('daesol_autologin');
     db.auth.signOut();
     ['tab-sites-btn','tab-mgmt-btn','tab-duty-btn','tab-jungong-btn','tab-gongsa-btn','tab-docket-btn'].forEach(id => {
@@ -6730,7 +6810,7 @@
           <span style="font-weight:700;color:#1a365d;margin-right:10px">${h.date}</span>
           <span style="font-size:13px;color:#4a5568">${escHtml(h.name || '')}</span>
         </div>
-        <button onclick="deleteHoliday(${h.id})" style="padding:4px 12px;background:none;border:1.5px solid #fed7d7;color:#c53030;border-radius:6px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer">삭제</button>
+        ${!isAdminRole() ? '' : `<button onclick="deleteHoliday(${h.id})" style="padding:4px 12px;background:none;border:1.5px solid #fed7d7;color:#c53030;border-radius:6px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer">삭제</button>`}
       </div>`;
     el.innerHTML = (coming.length ? coming.map(h => row(h, false)).join('') : '<div style="color:#a0aec0;font-size:13px;padding:8px 0">앞으로 남은 휴일이 없습니다.</div>') +
       (past.length ? `<button type="button" onclick="holidayShowPast=!holidayShowPast;loadHolidayList()" style="width:100%;padding:9px;margin:4px 0 8px;border:1.5px dashed #cbd5e0;border-radius:8px;background:none;color:#718096;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer">${holidayShowPast ? '▲ 지난 휴일 숨기기' : '▼ 지난 휴일 보기 (' + past.length + '건)'}</button>` +
@@ -6738,6 +6818,7 @@
   }
 
   async function addHoliday() {
+    if (!isAdminRole()) return;
     const date = document.getElementById('holiday-date-input').value;
     const name = document.getElementById('holiday-name-input').value.trim();
     if (!date) { showToast('❌ 날짜를 선택해주세요.'); return; }
@@ -6752,6 +6833,7 @@
   }
 
   async function deleteHoliday(id) {
+    if (!isAdminRole()) return;
     if (!confirm('이 휴일을 삭제하시겠습니까?')) return;
     const { error } = await db.from('holidays').delete().eq('id', id);
     if (error) { showToast('❌ 삭제 실패: ' + error.message); return; }
@@ -6970,6 +7052,12 @@
           ? '<span style="background:#2a1a0a;color:#f6ad55;border:1.5px solid #4a2a0a;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:700;margin-right:6px">🅓 대솔이엘</span>'
           : '';
       const checked = contractsSelected.has(c.id);
+      const cAdmin = isAdminRole();   // 12/18 체크받은 직원은 보기만
+      if (!cAdmin) return '<div onclick="previewContract(' + c.id + ')" style="padding:14px 16px;background:var(--bg-card);border:1.5px solid var(--br-mid);border-radius:10px;margin-bottom:8px;cursor:pointer">' +
+        '<div style="font-size:14px;font-weight:600;color:var(--tx);margin-bottom:4px">' + typeBadge + '📄 ' + escHtml(c.file_name||'') + '</div>' +
+        '<div style="font-size:12px;color:var(--tx-3)">' + (cDate ? '📅 계약일: ' + cDate + '  ·  ' : '') + '📤 ' + (c.uploaded_by ? escHtml(c.uploaded_by) + '  ·  ' : '') + uDate + (sizeMB ? '  ·  ' + sizeMB : '') + '</div>' +
+        (c.notes ? '<div style="font-size:12px;color:var(--tx-2);margin-top:4px;background:var(--bg-high);padding:6px 10px;border-radius:6px">📝 ' + escHtml(c.notes) + '</div>' : '') +
+        '</div>';
       return '<div onclick="previewContract(' + c.id + ')" style="display:grid;grid-template-columns:auto 1fr auto;gap:10px;padding:14px 16px;background:' + (checked ? '#1a2a3a' : 'var(--bg-card)') + ';border:1.5px solid ' + (checked ? '#2c4a6a' : 'var(--br-mid)') + ';border-radius:10px;margin-bottom:8px;cursor:pointer">' +
         '<input type="checkbox" ' + (checked ? 'checked' : '') + ' onclick="event.stopPropagation()" onchange="toggleContractSelect(' + c.id + ',this.checked);renderContracts()" style="width:18px;height:18px;cursor:pointer;margin-top:2px;align-self:start" />' +
         '<div>' +
@@ -7101,6 +7189,13 @@
   async function previewContract(id) {
     const c = contractsList.find(x => x.id === id);
     if (!c) return;
+    if (!isAdminRole()) {   // 12/18 보기만 받은 직원: 앱 안 보기 창 (다운로드·인쇄 버튼 없음)
+      return openPdfViewer(c.file_name, async () => {
+        const { data, error } = await db.storage.from('contracts').createSignedUrl(c.file_path, 120);
+        if (error || !data?.signedUrl) { showToast('❌ ' + (error?.message || '파일을 열지 못했습니다')); return null; }
+        return data.signedUrl;
+      });
+    }
     const { data, error } = await db.storage.from('contracts').createSignedUrl(c.file_path, 60);
     if (error || !data?.signedUrl) { showToast('❌ ' + (error?.message || '실패')); return; }
     window.open(data.signedUrl, '_blank');
@@ -7366,7 +7461,10 @@
   }
   async function previewLibrary(id) {
     const c = libraryList.find(x => x.id === id);
-    if (!c) return;
+    if (c) openPdfViewer(c.file_name, () => libraryUrl(id));
+  }
+  // 앱 안 PDF 보기 창 (자료실·계약서 보기만 공통). getUrl = 잠깐 쓰는 주소를 주는 함수
+  async function openPdfViewer(fileName, getUrl) {
     closeLibraryViewer();
     const ov = document.createElement('div');
     ov.id = 'lib-view-overlay';
@@ -7374,7 +7472,7 @@
     ov.oncontextmenu = e => { e.preventDefault(); return false; };   // 길게 누르기·오른쪽 클릭 메뉴(그림 저장) 막기
     const btn = 'padding:8px 14px;background:#4a5568;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer';
     ov.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#000;flex-shrink:0">
-        <span style="flex:1;min-width:0;color:#fff;font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📄 ${escHtml(c.file_name || '')}</span>
+        <span style="flex:1;min-width:0;color:#fff;font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📄 ${escHtml(fileName || '')}</span>
         <span id="lib-view-page" style="color:#cbd5e0;font-size:13px;white-space:nowrap"></span>
         <button onclick="libViewZoom(-1)" style="${btn}">－</button>
         <button onclick="libViewZoom(1)" style="${btn}">＋</button>
@@ -7387,7 +7485,7 @@
     document.body.style.overflow = 'hidden';
     const view = _libView = { zoom: 1, pdf: null, task: null, io: null };
     try {
-      const [lib, url] = await Promise.all([loadPdfJs(), libraryUrl(id)]);
+      const [lib, url] = await Promise.all([loadPdfJs(), getUrl()]);
       if (!url) { closeLibraryViewer(); return; }
       if (_libView !== view) return;
       view.task = lib.getDocument({ url, cMapUrl: PDFJS_BASE + 'cmaps/', cMapPacked: true, standardFontDataUrl: PDFJS_BASE + 'standard_fonts/' });
@@ -7570,9 +7668,9 @@
         <td>${escHtml(a.phone||'-')}</td>
         <td>${ROLE_LABEL[a.role] || a.role}</td>
         <td>${escHtml(a.team || '-')}</td>
-        <td style="display:flex;gap:6px">
+        <td style="display:flex;gap:6px">${isAdminRole() ? `
           <button class="btn-sm" style="border-color:#bee3f8;color:#2b6cb0" onclick="showEditAccountModal(${a.id})">수정</button>
-          <button class="btn-sm del" onclick="deleteAccount(${a.id},'${a.username.replace(/'/g,"\\'")}')">삭제</button>
+          <button class="btn-sm del" onclick="deleteAccount(${a.id},'${a.username.replace(/'/g,"\\'")}')">삭제</button>` : ''}
         </td>
       </tr>`).join('')}</tbody>
     </table>`;
@@ -12599,8 +12697,7 @@
 
   // 사용 설명서: 직원용 / 관리자용(관리자·마스터만) 탭 전환
   function switchManualTab(which) {
-    const isAdmin = currentRole === '관리자' || currentRole === '마스터';
-    if (which === 'admin' && !isAdmin) which = 'staff';
+    if (which === 'admin' && !menuOk('manual_admin')) which = 'staff';
     document.getElementById('mn-staff').style.display = which === 'staff' ? '' : 'none';
     document.getElementById('mn-admin').style.display = which === 'admin' ? '' : 'none';
     document.getElementById('mn-tab-staff-btn').classList.toggle('active', which === 'staff');
