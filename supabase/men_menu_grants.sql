@@ -36,3 +36,12 @@ drop policy if exists app_access_logs_grant_read on public.app_access_logs;
 create policy app_access_logs_grant_read on public.app_access_logs for select to authenticated using (public.men_has_menu('stats'));
 drop policy if exists app_menu_logs_grant_read on public.app_menu_logs;
 create policy app_menu_logs_grant_read on public.app_menu_logs for select to authenticated using (public.men_has_menu('stats'));
+
+-- 12/18 추가: 검사일정 올리기(insp_upload, 표가 원래 전원 쓰기 열려 있어 서버 규칙 불필요) · 자료실 올리기(lib_upload, 올리기만 — 지우기·고치기는 관리자·마스터 그대로)
+alter table public.men_menu_grants drop constraint if exists men_menu_grants_menu_check;
+alter table public.men_menu_grants add constraint men_menu_grants_menu_check
+  check (menu in ('sites', 'holiday', 'contracts', 'stats', 'manual_admin', 'insp_upload', 'lib_upload'));
+drop policy if exists library_files_grant_insert on public.library_files;
+create policy library_files_grant_insert on public.library_files for insert to authenticated with check (public.men_has_menu('lib_upload'));
+drop policy if exists library_grant_upload on storage.objects;
+create policy library_grant_upload on storage.objects for insert to authenticated with check (bucket_id = 'library' and public.men_has_menu('lib_upload'));

@@ -1043,6 +1043,7 @@
         </div>
         <input type="text" id="call-logs-search" placeholder="🔍 발신번호·현장명·직원명 검색" oninput="renderCallLogs()" style="padding:8px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;flex:1;min-width:200px;background:var(--bg-card);color:var(--tx)" />
         <button onclick="loadCallLogs()" style="padding:8px 14px;background:var(--bg-high);border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;cursor:pointer;color:var(--tx)">🔄 새로고침</button>
+        <button id="call-logs-excel-btn" onclick="exportCallLogsExcel()" style="display:none;padding:8px 14px;background:#1d6f42;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer">📥 엑셀</button>
       </div>
       <div id="call-logs-list"><div class="loading-state">불러오는 중...</div></div>
     </div>
@@ -6322,7 +6323,7 @@
 
   /* 12/18 메뉴 권한 체크표: 기본은 직원·관리자·마스터 그대로, 마스터가 직원에게 메뉴를 "보기만" 추가로 줌.
      서버 men_menu_grants + men_has_menu() (supabase/men_menu_grants.sql). 받은 직원은 올리기·수정·삭제·다운로드 없음 */
-  const MENU_GRANTS = [['sites', '👤 인사 관리'], ['holiday', '📅 휴일 관리'], ['contracts', '📄 계약서'], ['stats', '📊 통계'], ['manual_admin', '📘 설명서 관리자용']];
+  const MENU_GRANTS = [['sites', '👤 인사 관리'], ['holiday', '📅 휴일 관리'], ['contracts', '📄 계약서'], ['stats', '📊 통계'], ['manual_admin', '📘 설명서 관리자용'], ['insp_upload', '📅 검사일정 올리기'], ['lib_upload', '📚 자료실 올리기']];   // 뒤 둘은 보기 아닌 "올리기" 예외 (지우기·고치기는 관리자·마스터만)
   let myMenuGrants = new Set(), _menuGrantsFor = null;
   const isAdminRole = () => currentRole === '관리자' || currentRole === '마스터';
   const menuOk = m => isAdminRole() || myMenuGrants.has(m);
@@ -6350,7 +6351,7 @@
     ov.style.display = 'flex';
     ov.innerHTML = '<div class="modal-box" style="max-width:760px;width:96%;max-height:90vh;display:flex;flex-direction:column;text-align:left">' +
       '<h3 style="margin:0 0 6px">🔐 메뉴 권한</h3>' +
-      '<div style="font-size:12px;color:var(--tx-3);margin-bottom:10px">직원에게 추가로 줄 메뉴만 체크하세요. 체크받은 직원은 <b>보기만</b> 됩니다(올리기·수정·삭제·다운로드 없음). 관리자·마스터는 원래 다 보입니다.</div>' +
+      '<div style="font-size:12px;color:var(--tx-3);margin-bottom:10px">직원에게 추가로 줄 메뉴만 체크하세요. 메뉴는 <b>보기만</b> 됩니다(수정·삭제·다운로드 없음). <b>올리기</b> 칸 두 개만 올리기가 되고, 지우기는 관리자·마스터만 합니다. 관리자·마스터는 원래 다 됩니다.</div>' +
       '<input type="text" id="mg-search" placeholder="🔍 이름·팀 검색" oninput="renderMenuGrants()" style="padding:8px 12px;border:1.5px solid var(--br-mid);border-radius:8px;font-size:13px;font-family:inherit;margin-bottom:8px;background:var(--bg-card);color:var(--tx)" />' +
       '<div id="mg-list" style="flex:1;overflow:auto;min-height:120px"><div class="loading-state">불러오는 중...</div></div>' +
       '<div style="text-align:right;margin-top:10px"><button onclick="closeMenuGrants()" style="padding:9px 22px;background:#4a5568;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">닫기</button></div></div>';
@@ -6405,7 +6406,9 @@
     document.getElementById('tab-contracts-btn').style.display = menuOk('contracts') ? 'flex' : 'none';
     document.getElementById('tab-stats-btn').style.display = menuOk('stats') ? 'flex' : 'none';
     // 보기만 받은 직원에게 숨길 버튼 (관리자·마스터만)
-    ['acc-add-btn', 'holiday-add-row', 'flt-excel-btn'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = isAdmin ? '' : 'none'; });
+    ['acc-add-btn', 'holiday-add-row', 'flt-excel-btn', 'call-logs-excel-btn'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = isAdmin ? '' : 'none'; });
+    const iuBtn = document.getElementById('btn-insp-cal-upload');
+    if (iuBtn) iuBtn.style.display = menuOk('insp_upload') ? 'inline-block' : 'none';
     const mgBtn = document.getElementById('menu-grant-btn');
     if (mgBtn) mgBtn.style.display = currentRole === '마스터' ? '' : 'none';   // 체크표는 마스터만
     document.getElementById('tab-push-test-btn').style.display = currentRole === '마스터' ? 'flex' : 'none';   // 알림 테스트는 마스터만 (11/27 숨김 — 직원 사용 없음)
@@ -6415,7 +6418,7 @@
     if (cBtns) cBtns.style.display = isAdmin ? '' : 'none';
     document.getElementById('tab-library-btn').style.display = (isAdmin || isStaff) ? 'flex' : 'none';   // 📚 자료실 보기 전 직원 (12/4)
     const lBtns = document.getElementById('library-upload-btns');
-    if (lBtns) lBtns.style.display = isAdmin ? 'flex' : 'none';                                       // 올리기는 관리자·마스터
+    if (lBtns) lBtns.style.display = menuOk('lib_upload') ? 'flex' : 'none';                          // 올리기는 관리자·마스터 + 체크받은 직원(12/18)
     document.getElementById('tab-insp-calendar-btn').style.display = (isAdmin || isStaff) ? 'flex' : 'none';
     document.getElementById('tab-road-btn').style.display = (isAdmin || isStaff) ? 'flex' : 'none';
     document.getElementById('tab-mgmt-btn').style.display = (isAdmin || isStaff) ? 'flex' : 'none';
@@ -6904,6 +6907,53 @@
     }).join('');
   }
 
+  // 12/18 전화 기록 엑셀 (관리자·마스터): 고른 기간을 서버에서 다시 받아 검색어까지 걸러서 저장 (화면 목록은 최근 1000건까지라 따로 받음)
+  async function exportCallLogsExcel() {
+    if (!isAdminRole()) return;
+    const fromVal = document.getElementById('call-logs-from')?.value || '';
+    const toVal = document.getElementById('call-logs-to')?.value || '';
+    const q = (document.getElementById('call-logs-search')?.value || '').trim().toLowerCase();
+    const btn = document.getElementById('call-logs-excel-btn');
+    if (btn) { btn.disabled = true; btn.textContent = '받는 중...'; }
+    try {
+      let all = [], off = 0;
+      for (;;) {
+        let qy = db.from('call_logs').select('*').order('received_at', { ascending: true });
+        if (/^\d{4}-\d{2}-\d{2}$/.test(fromVal)) qy = qy.gte('received_at', new Date(fromVal + 'T00:00:00').toISOString());
+        if (/^\d{4}-\d{2}-\d{2}$/.test(toVal)) qy = qy.lt('received_at', new Date(new Date(toVal + 'T00:00:00').getTime() + 86400000).toISOString());
+        const { data, error } = await qy.range(off, off + 999);
+        if (error) throw error;
+        all = all.concat(data || []);
+        if (!data || data.length < 1000) break;
+        off += 1000;
+      }
+      if (q) all = all.filter(r => (r.sender || '').toLowerCase().includes(q) || (r.site_name || '').toLowerCase().includes(q) || (r.employee_name || '').toLowerCase().includes(q));
+      if (!all.length) { showToast('❌ 받을 전화 기록이 없습니다.'); return; }
+      const rows = all.map(r => {
+        const d = r.received_at ? new Date(r.received_at) : null;
+        return {
+          '날짜': d ? d.toLocaleDateString('sv') : '',
+          '시간': d ? d.toTimeString().slice(0, 8) : '',
+          '발신번호': r.sender || '',
+          '구분': r.site_name ? '현장' : r.employee_name ? '직원' : '미등록 번호',
+          '현장명': r.site_name || '',
+          '직원': r.employee_name || '',
+        };
+      });
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws['!cols'] = [{ wch: 12 }, { wch: 10 }, { wch: 16 }, { wch: 10 }, { wch: 28 }, { wch: 10 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '전화기록');
+      const span = fromVal && toVal ? (fromVal === toVal ? fromVal : fromVal + '~' + toVal) : (fromVal || toVal || '전체');
+      XLSX.writeFile(wb, '대솔이엘_전화기록_' + span + '.xlsx');
+      showToast('📥 ' + rows.length + '건 엑셀 다운로드 완료');
+    } catch (e) {
+      showToast('❌ 엑셀 만들기 실패: ' + (e.message || e));
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '📥 엑셀'; }
+    }
+  }
+
   function callLogToReport(siteName, phone, receivedAt) {
     switchTab('fault', null);
     setTimeout(() => {
@@ -7277,7 +7327,7 @@
     // 폰 뒤로가기로 위 폴더에 가도록 폴더 이동마다 기록 (뒤로가기로 온 거면 기록 안 함)
     if (!fromPop && changed && history.state?.tab === 'library') history.pushState({ tab: 'library', lib: [libraryFilter, libraryModelFilter] }, '', location.pathname);
     const se = document.getElementById('library-search'); if (se) se.value = '';
-    if (libIsAdmin() && libraryFilter && LIB_CATS.includes(libraryFilter)) {
+    if (menuOk('lib_upload') && libraryFilter && LIB_CATS.includes(libraryFilter)) {
       renderLibraryCatSelect(libraryFilter);
       if (libraryModelFilter && libSubs(libraryFilter).includes(libraryModelFilter)) document.getElementById('library-model').value = libraryModelFilter;
     }
@@ -7401,6 +7451,7 @@
   }
 
   async function uploadLibrary(input) {
+    if (!menuOk('lib_upload')) { input.value = ''; return; }
     const files = Array.from(input.files || []);
     const cat = document.getElementById('library-cat').value;
     if (!files.length) return;
@@ -7422,7 +7473,7 @@
         const { error: upErr } = await db.storage.from('library').upload(path, file, { contentType: 'application/pdf', upsert: false });
         if (upErr) throw upErr;
         const { error: dbErr } = await db.from('library_files').insert({ category: cat, model, file_name: file.name, file_path: path, file_size: file.size, uploaded_by: currentUser?.username || null });
-        if (dbErr) { await db.storage.from('library').remove([path]); throw dbErr; }
+        if (dbErr) { if (libIsAdmin()) await db.storage.from('library').remove([path]); throw dbErr; }   // 직원은 파일 지우기 권한 없음
         ok++;
       } catch (e) { if (!firstError) firstError = e?.message || String(e); console.warn('자료실 업로드 실패:', file.name, e); }
       finally { done++; b.textContent = '올리는 중 ' + done + '/' + files.length + '...'; }
@@ -9840,7 +9891,7 @@
 
   async function loadInspCalendar() {
     const isAdmin = currentRole === '관리자' || currentRole === '마스터';
-    document.getElementById('btn-insp-cal-upload').style.display = isAdmin ? 'inline-block' : 'none';
+    document.getElementById('btn-insp-cal-upload').style.display = menuOk('insp_upload') ? 'inline-block' : 'none';   // 관리자·마스터 + 체크받은 직원(12/18)
     const { data, error } = await db.from('inspection_schedules').select('*').order('inspection_date');
     if (error) { showToast('❌ 검사일정 로드 실패'); return; }
     inspCalData = data || [];
@@ -9926,6 +9977,7 @@
   }
 
   async function handleInspCalUpload(input) {
+    if (!menuOk('insp_upload')) { input.value = ''; return; }
     const file = input.files[0];
     if (!file) return;
     input.value = '';
@@ -9992,6 +10044,8 @@
       }
 
       if (!records.length) { showToast('❌ 유효한 데이터가 없습니다.'); return; }
+      // 12/18 올리면 전체가 바뀜 → 한 번 묻기
+      if (!confirm('기존 검사일정 ' + inspCalData.length + '건을 모두 지우고\n이 파일의 ' + records.length + '건으로 바꿉니다.\n\n계속할까요?')) return;
 
       // 기존 데이터 전체 삭제 후 삽입
       await db.from('inspection_schedules').delete().neq('id', '00000000-0000-0000-0000-000000000000');
