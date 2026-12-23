@@ -3721,7 +3721,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.18-1';
+  const APP_VERSION = '2026.12.23-1';
   const RELEASE_NOTES = [
     { version: '2026.12.04-3', date: '12/4', items: [
       { text: '📚 <b>자료실</b>이 생겼습니다. ☰ 메뉴나 홈 빠른 메뉴에서 열 수 있습니다.' },
@@ -9256,6 +9256,8 @@
   //  - 휴가: 승인된 휴가신청(leave_requests) 중 연차·경조·휴가·훈련
   const ROAD_OFF_DUTY = ['평일당직', '휴일당직', '야간점검'];
   const ROAD_LEAVE = ['연차', '경조', '휴가', '훈련'];
+  //  - 고정 휴무: 매주 같은 요일 쉬는 사람 (dow 0=일 … 5=금). 12/23 사용자 요청: 2팀 8조 김승수 매주 금요일
+  const ROAD_FIXED_OFF = [{ name: '김승수', dow: 5 }];
   async function roadLoadAway(t, from, to, wd) {
     const names = new Set([t?.main_inspector, t?.sub_inspector, t?.sub_inspector2].map(n => (n || '').trim()).filter(Boolean));
     if (!names.size) return {};
@@ -9267,8 +9269,7 @@
       db.from('leave_requests').select('author_id, leave_type, s_yr, s_mo, s_dy, e_yr, e_mo, e_dy').eq('approval_status', 'approved').in('leave_type', ROAD_LEAVE)
     ]);
     const ids = [...new Set([...(duty || []).map(x => x.account_id), ...(leave || []).map(x => x.author_id)].filter(Boolean))];
-    if (!ids.length) return {};
-    const { data: acc } = await db.from('accounts').select('id, username').in('id', ids);
+    const { data: acc } = ids.length ? await db.from('accounts').select('id, username').in('id', ids) : { data: [] };
     const nameOf = {};
     (acc || []).forEach(a => { nameOf[a.id] = (a.username || '').trim(); });
     (duty || []).forEach(x => {
@@ -9284,6 +9285,15 @@
       const s = ymd(x.s_yr, x.s_mo, x.s_dy), e = ymd(x.e_yr || x.s_yr, x.e_mo || x.s_mo, x.e_dy || x.s_dy) || s;
       if (!s || e < from || s >= to) return;
       wd.forEach(d => { if (d >= s && d <= e) add(d, n, x.leave_type); });
+    });
+    // 고정 휴무 (매주 같은 요일) — 그날 퇴근·휴가가 이미 있으면 그것만 표시 (한 사람 두 번 안 나오게)
+    ROAD_FIXED_OFF.forEach(f => {
+      if (!names.has(f.name)) return;
+      wd.forEach(d => {
+        if (new Date(d + 'T00:00:00').getDay() !== f.dow) return;
+        if ((away[d] || []).some(a => a.name === f.name)) return;
+        add(d, f.name, '휴무');
+      });
     });
     Object.values(away).forEach(L => L.sort((a, b) => (b.kind === '퇴근') - (a.kind === '퇴근') || a.kind.localeCompare(b.kind, 'ko') || a.name.localeCompare(b.name, 'ko')));
     return away;
