@@ -3191,7 +3191,7 @@
           </div>
           <div>
             <label style="font-size:12px;font-weight:700;color:var(--tx-2);display:block;margin-bottom:4px">팀</label>
-            <select class="modal-input normal" id="insp-team-team" style="margin-bottom:0;letter-spacing:0">
+            <select class="modal-input normal" id="insp-team-team" style="margin-bottom:0;letter-spacing:0" onchange="fillInspStaffSelects()">
               <option value="">선택 안 함</option>
               <option value="1팀">1팀</option>
               <option value="2팀">2팀</option>
@@ -3201,18 +3201,17 @@
           </div>
           <div style="grid-column:1/-1">
             <label style="font-size:12px;font-weight:700;color:var(--tx-2);display:block;margin-bottom:4px">주점검자</label>
-            <input type="text" class="modal-input normal" id="insp-team-main" list="insp-staff-names" placeholder="이름" style="margin-bottom:0" />
+            <select class="modal-input normal" id="insp-team-main" style="margin-bottom:0;letter-spacing:0"></select>
           </div>
           <div>
             <label style="font-size:12px;font-weight:700;color:var(--tx-2);display:block;margin-bottom:4px">보조점검자1</label>
-            <input type="text" class="modal-input normal" id="insp-team-sub1" list="insp-staff-names" placeholder="이름" style="margin-bottom:0" />
+            <select class="modal-input normal" id="insp-team-sub1" style="margin-bottom:0;letter-spacing:0"></select>
           </div>
           <div>
             <label style="font-size:12px;font-weight:700;color:var(--tx-2);display:block;margin-bottom:4px">보조점검자2</label>
-            <input type="text" class="modal-input normal" id="insp-team-sub2" list="insp-staff-names" placeholder="이름" style="margin-bottom:0" />
+            <select class="modal-input normal" id="insp-team-sub2" style="margin-bottom:0;letter-spacing:0"></select>
           </div>
         </div>
-        <datalist id="insp-staff-names"></datalist>
         <div class="modal-error" id="insp-team-error" style="display:none;margin-top:10px"></div>
         <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
           <button type="button" class="btn-sm" id="insp-team-cancel-btn" onclick="resetInspTeamForm()" style="display:none">취소</button>
@@ -3721,7 +3720,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.23-3';
+  const APP_VERSION = '2026.12.24-1';
   const RELEASE_NOTES = [
     { version: '2026.12.04-3', date: '12/4', items: [
       { text: '📚 <b>자료실</b>이 생겼습니다. ☰ 메뉴나 홈 빠른 메뉴에서 열 수 있습니다.' },
@@ -5641,6 +5640,7 @@
      ① 📥 공유받은 고장(미확인) → 누르면 확인 처리 + 고장 상세
      ② 🚨 내가 처리중인데 8시간 넘게 완료 안 한 고장 → 누르면 고장 상세 (완료해야 사라짐)
      ③ 🗓️ 우리 조 검사 7일 이내 → 누르면 그날 검사일정 + 확인 기록(app_bell_reads)
+     ③-2 🆕 우리 조 신규 현장(추가 30일 이내) → 누르면 다음 달 로드표 날짜 미정 목록 (12/24)
      (나중에: 갇힘정지 사고보고서 미작성 알림 추가 예정) */
   // 📅 투명 날짜칸(📅 버튼 위에 덮은 input[type=date]) 어디를 눌러도 달력이 열리게 (11/30)
   //   PC 크롬은 날짜칸의 작은 달력 아이콘만 눌러야 열려서, 📅 버튼 오른쪽 끝만 반응하던 문제. 옆 글자칸 날짜로 달력 시작
@@ -5760,6 +5760,27 @@
           sub: `${past ? '지난 검사' : b.text} · ${_inspDateLabel(g.date, g.time)}${readAt[key] ? ' · 확인함' : ''}` });
       });
     }
+    // ③-2 🆕 우리 조 신규 현장 (12/24) — 앱에 추가된 지 30일 이내. 누르면 다음 달 로드표 "날짜 미정" 목록 (누른 건 지난 알림)
+    try {
+      const roadTeams = myTeams.filter(t => t.team !== '상주' && !ROAD_HIDE_TEAMS.includes(t.id));
+      if (roadTeams.length) {
+        const { data: ns } = await db.from('managed_sites').select('id, site_name, site_type, team_id, created_at').in('team_id', roadTeams.map(t => t.id)).gte('created_at', since);
+        const news = (ns || []).filter(roadSiteOk);
+        if (news.length) {
+          const { data: el } = await db.from('site_elevators').select('site_id').in('site_id', news.map(x => x.id)).limit(5000);
+          const cnt = {}; (el || []).forEach(e => { cnt[e.site_id] = (cnt[e.site_id] || 0) + 1; });
+          const readNew = {}; (rdRes.data || []).filter(x => x.kind === 'newsite').forEach(x => { readNew[x.ref_key] = x.read_at; });
+          news.forEach(x => {
+            const t = roadTeams.find(tt => tt.id === x.team_id);
+            const d = new Date(x.created_at); const ym = new Date(d.getFullYear(), d.getMonth() + 1, 1).toLocaleDateString('sv').slice(0, 7);   // 추가한 다음 달
+            const key = String(x.id), read = !!readNew[key];
+            items.push({ kind: 'newsite', key, teamId: x.team_id, ym, ico: '🆕', color: '#38a169', read, sortAt: read ? readNew[key] : x.created_at,
+              title: `${x.site_name} ${cnt[x.id] || 0}대`,
+              sub: `신규 현장 · ${t ? t.name + ' · ' : ''}${fmtBellTime(x.created_at)} 추가 · ${+ym.slice(5, 7)}월 로드표에 날짜를 넣어 주세요${read ? ' · 확인함' : ''}` });
+          });
+        }
+      }
+    } catch (e) { console.warn('신규 현장 알림 실패:', e); }
     // ④ 📆 로드표에서 빠진 현장 (12/4) — 못 읽어도 다른 알림은 그대로
     try { items.push(...await roadBellItems(myTeams)); } catch (e) { console.warn('로드표 알림 실패:', e); }
     return items;
@@ -5798,7 +5819,7 @@
       return `<div style="font-size:12px;font-weight:800;color:var(--tx-2);margin:10px 2px 6px">${label} <span style="color:#e53e3e">${list.length}</span></div>` + list.map(({ it, i }) => bellItemHtml(it, i)).join('');
     };
     let html = unread.length
-      ? sec('accident', '📑 사고보고서 미작성') + sec('accident_admin', '📑 직원 사고보고서 미작성 (완료 24시간 지남)') + sec('road', '📆 로드표 확인') + sec('feedback', '🚨 마무리 안 한 고장') + sec('share', '📥 공유받은 고장') + sec('insp', '🗓️ 우리 조 검사 (7일 이내)')
+      ? sec('accident', '📑 사고보고서 미작성') + sec('accident_admin', '📑 직원 사고보고서 미작성 (완료 24시간 지남)') + sec('road', '📆 로드표 확인') + sec('newsite', '🆕 신규 현장') + sec('feedback', '🚨 마무리 안 한 고장') + sec('share', '📥 공유받은 고장') + sec('insp', '🗓️ 우리 조 검사 (7일 이내)')
       : '<div style="text-align:center;color:var(--tx-4);padding:22px 0;font-size:14px">새 알림이 없습니다 👍</div>';
     if (read.length) {
       read.sort((a, b) => String(b.it.sortAt).localeCompare(String(a.it.sortAt)));
@@ -5832,6 +5853,10 @@
     } else if (it.kind === 'insp') {
       if (!it.read) await db.from('app_bell_reads').insert({ username: currentUser.username, kind: 'insp', ref_key: it.key });
       goInspDate(it.date);
+    } else if (it.kind === 'newsite') {   // 12/24 신규 현장 → 다음 달 로드표의 '날짜 미정·남음' 목록으로
+      if (!it.read) await db.from('app_bell_reads').insert({ username: currentUser.username, kind: 'newsite', ref_key: it.key });
+      roadTeamId = it.teamId; roadYm = it.ym; roadViewKey = it.teamId + '|' + it.ym; roadView = 'none';
+      switchTab('road');
     } else if (it.kind === 'road') {   // 그 달 로드표의 '날짜 미정·남음' 목록으로
       roadTeamId = it.teamId; roadYm = it.ym; roadViewKey = it.teamId + '|' + it.ym; roadView = 'none';
       switchTab('road');
@@ -8116,10 +8141,12 @@
     const { data, error } = await db.from('managed_sites').select('*').order('site_name');
     if (error || !data) { el.innerHTML = '<div class="loading-state">불러오기 실패</div>'; return; }
     // accounts 팀 정보 로드
-    const { data: accData } = await db.from('accounts').select('username, team');
+    const { data: accData } = await db.from('accounts').select('username, team, position, status');
     const teamMap = {};
     (accData || []).forEach(a => { if (a.username && a.team) teamMap[a.username] = a.team; });
     mgmtStaffNames = [...new Set((accData || []).map(a => a.username).filter(Boolean))].sort((a,b) => a.localeCompare(b,'ko'));
+    // 12/24: 점검조 점검자 드롭다운용 (재직자만, 팀·직급 포함)
+    mgmtStaff = (accData || []).filter(a => a.username && (!a.status || a.status === '재직')).map(a => ({ name: a.username, team: a.team || '', position: a.position || '' })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     await loadInspTeams();
     // site_elevators 전체 페이지네이션 fetch
     let elevData = [], elevOffset = 0;
@@ -8184,6 +8211,7 @@
   /* ── 점검조 (inspection_teams) ── */
   let inspTeams = [];
   let mgmtStaffNames = [];
+  let mgmtStaff = [];   // [{name, team, position}] 재직자
   let editingInspTeamId = null;
 
   async function loadInspTeams() {
@@ -8257,7 +8285,6 @@
 
   async function showInspTeamModal() {
     await loadInspTeams();
-    document.getElementById('insp-staff-names').innerHTML = mgmtStaffNames.map(n => `<option value="${escHtml(n)}"></option>`).join('');
     resetInspTeamForm();
     renderInspTeamList();
     openModal('insp-team-modal');
@@ -8290,6 +8317,7 @@
     editingInspTeamId = null;
     ['insp-team-name','insp-team-team','insp-team-main','insp-team-sub1','insp-team-sub2'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('insp-team-name').value = nextInspTeamName();
+    fillInspStaffSelects(['', '', '']);
     document.getElementById('insp-team-form-title').textContent = '➕ 새 조 만들기';
     document.getElementById('insp-team-cancel-btn').style.display = 'none';
     document.getElementById('insp-team-error').style.display = 'none';
@@ -8300,13 +8328,28 @@
     editingInspTeamId = id;
     document.getElementById('insp-team-name').value = t.name || '';
     document.getElementById('insp-team-team').value = t.team || '';
-    document.getElementById('insp-team-main').value = t.main_inspector || '';
-    document.getElementById('insp-team-sub1').value = t.sub_inspector || '';
-    document.getElementById('insp-team-sub2').value = t.sub_inspector2 || '';
+    fillInspStaffSelects([t.main_inspector, t.sub_inspector, t.sub_inspector2]);
     document.getElementById('insp-team-form-title').textContent = '✏️ ' + t.name + ' 수정';
     document.getElementById('insp-team-cancel-btn').style.display = 'inline-block';
     document.getElementById('insp-team-error').style.display = 'none';
     document.getElementById('insp-team-name').focus();
+  }
+  // 12/24: 점검자 3칸 = 인사관리 직원 드롭다운. 팀을 고르면 그 팀 재직자만, "선택 안 함"이면 전체.
+  //  지금 들어 있는 이름이 목록에 없으면(다른 팀·퇴사 등) "(목록에 없음)"으로 남겨 창을 열기만 해도 지워지지 않게
+  const INSP_STAFF_IDS = ['insp-team-main', 'insp-team-sub1', 'insp-team-sub2'];
+  function fillInspStaffSelects(keep) {
+    const cur = keep || INSP_STAFF_IDS.map(id => document.getElementById(id).value);
+    const team = document.getElementById('insp-team-team').value;
+    const list = team ? mgmtStaff.filter(s => s.team === team) : mgmtStaff;
+    INSP_STAFF_IDS.forEach((id, i) => {
+      const v = (cur[i] || '').trim();
+      let opts = `<option value="">${i === 0 ? '선택하세요' : '없음'}</option>`;
+      if (v && !list.some(s => s.name === v)) opts += `<option value="${escHtml(v)}">${escHtml(v)} (목록에 없음)</option>`;
+      opts += list.map(s => `<option value="${escHtml(s.name)}">${escHtml(s.name)}${s.position ? ' (' + escHtml(s.position) + ')' : ''}${team ? '' : (s.team ? ' · ' + escHtml(s.team) : '')}</option>`).join('');
+      const el = document.getElementById(id);
+      el.innerHTML = opts;
+      el.value = v;
+    });
   }
   async function saveInspTeam() {
     const errEl = document.getElementById('insp-team-error');
@@ -8314,6 +8357,8 @@
     const v = id => document.getElementById(id).value.trim();
     const payload = { name: v('insp-team-name'), team: v('insp-team-team') || null, main_inspector: v('insp-team-main'), sub_inspector: v('insp-team-sub1') || null, sub_inspector2: v('insp-team-sub2') || null };
     if (!payload.name || !payload.main_inspector) { errEl.textContent = '조 이름과 주점검자는 꼭 입력해 주세요.'; errEl.style.display = 'block'; return; }
+    const picked = [payload.main_inspector, payload.sub_inspector, payload.sub_inspector2].filter(Boolean);
+    if (new Set(picked).size !== picked.length) { errEl.textContent = '같은 사람을 두 번 고를 수 없습니다.'; errEl.style.display = 'block'; return; }
     const unknown = [payload.main_inspector, payload.sub_inspector, payload.sub_inspector2].filter(n => n && !mgmtStaffNames.includes(n));
     if (unknown.length && !confirm(`직원 목록에 없는 이름이 있습니다: ${unknown.join(', ')}\n그래도 저장할까요?`)) return;
     let error;
