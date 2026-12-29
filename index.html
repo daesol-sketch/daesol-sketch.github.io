@@ -3720,7 +3720,7 @@
   /* ── 앱 버전 / 업데이트 안내 ──
      배포할 때마다: APP_VERSION과 version.json의 version을 같은 값으로 올리고,
      직원에게 알릴 내용이 있으면 RELEASE_NOTES 맨 위에 추가 (roles를 주면 해당 역할에게만 표시) */
-  const APP_VERSION = '2026.12.28-2';
+  const APP_VERSION = '2026.12.29-1';
   const RELEASE_NOTES = [
     { version: '2026.12.04-3', date: '12/4', items: [
       { text: '📚 <b>자료실</b>이 생겼습니다. ☰ 메뉴나 홈 빠른 메뉴에서 열 수 있습니다.' },
@@ -8764,6 +8764,9 @@
         let val;
         if (v && k === '승강기 소재지' && _isMobile) {
           val = `<span style="color:#2b6cb0;font-weight:600;cursor:pointer;text-decoration:underline" onclick="openTmap('${v.replace(/'/g, "\\'").replace(/\n/g, ' ')}','${(m.site_name||'').replace(/'/g, "\\'")}')">📍 ${escHtml(String(v))}</span>`;
+        } else if (v && (k === '현장전화' || k === '현장연락처2') && _isMobile) {
+          // 12/29: 폰에서 누르면 전화 연결
+          val = `<a href="tel:${String(v).replace(/[^0-9+]/g, '')}" style="color:#2b6cb0;font-weight:600;text-decoration:underline">📞 ${escHtml(String(v))}</a>`;
         } else {
           val = v ? escHtml(String(v)) : '<span style="color:#cbd5e0">-</span>';
         }
